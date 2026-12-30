@@ -6,7 +6,7 @@
 <a href="https://github.com/grkygrt1476/token-cat/releases/latest"><img src="https://img.shields.io/github/v/release/grkygrt1476/token-cat?label=release" alt="Release"></a>
 <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4" alt="Windows 10 | 11">
 <img src="https://img.shields.io/badge/macOS-13%2B-555555" alt="macOS 13+">
-<a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT License"></a>
+<a href="LICENSE"><img src="https://img.shields.io/badge/license-PolyForm%20Shield-blue" alt="PolyForm Shield License 1.0.0"></a>
 </p>
 
 ![토큰캣 미리보기](docs/preview.png)
@@ -104,12 +104,16 @@ go -C src build -ldflags "-H windowsgui -s -w" -o TokenCat.exe .   # Windows
 ```
 
 - 서비스 목록: `src/model.go` / 영어 문구: `src/words.go` / 기본 캐릭터: `src/pets/cat.txt` / 대사: `src/pets/lines.txt`
-- 포크한 저장소에 `v1.9`와 같은 태그를 푸시하면 릴리스가 자동으로 생성됩니다. 해당 빌드는 포크한 저장소의 업데이트를 따릅니다.
+- 포크한 저장소에 `v1.9`와 같은 태그를 푸시하면 릴리스가 자동으로 생성됩니다. 해당 빌드는 포크한 저장소의 업데이트를 따릅니다. 공개 배포할 수 있는 범위는 [라이선스](#라이선스)를 확인하세요.
 </details>
 
 ## 라이선스
 
-[MIT](LICENSE)
+[PolyForm Shield 1.0.0](LICENSE)
+
+개인과 회사 모두 무료로 사용하고 수정할 수 있습니다. 단, 토큰캣과 경쟁하는 제품을 제공하는 데에는 무료 제품이라도 사용할 수 없습니다. 정확한 조건은 라이선스 원문을 따릅니다. 1.7 버전과 라이선스 변경 전에 공개된 코드에는 MIT 라이선스가 그대로 적용됩니다.
+
+Required Notice: Copyright 2026 grkygrt1476 (https://github.com/grkygrt1476/token-cat)
 
 OpenAI, Anthropic, Google, GitHub, xAI, Perplexity, Cursor와 관련 없는 개인 프로젝트입니다. 각 서비스의 이름은 해당 회사의 상표입니다.
 
