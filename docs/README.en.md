@@ -6,7 +6,7 @@
 <a href="https://github.com/grkygrt1476/token-cat/releases/latest"><img src="https://img.shields.io/github/v/release/grkygrt1476/token-cat?label=release" alt="Release"></a>
 <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4" alt="Windows 10 | 11">
 <img src="https://img.shields.io/badge/macOS-13%2B-555555" alt="macOS 13+">
-<a href="../LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT License"></a>
+<a href="../LICENSE"><img src="https://img.shields.io/badge/license-PolyForm%20Shield-blue" alt="PolyForm Shield License 1.0.0"></a>
 </p>
 
 ![TokenCat preview](preview.en.png)
@@ -104,12 +104,16 @@ go -C src build -ldflags "-H windowsgui -s -w" -o TokenCat.exe .   # Windows
 ```
 
 - Services: `src/model.go` / English text: `src/words.go` / default character: `src/pets/cat.txt` / lines: `src/pets/lines.en.txt`
-- Push a tag such as `v1.9` to a fork to create a release automatically. Builds made that way follow the fork's updates.
+- Push a tag such as `v1.9` to a fork to create a release automatically. Builds made that way follow the fork's updates. See [License](#license) for what may be distributed.
 </details>
 
 ## License
 
-[MIT](../LICENSE)
+[PolyForm Shield 1.0.0](../LICENSE)
+
+Free to use and modify, for individuals and companies alike. It may not be used to provide a product that competes with TokenCat, even a free one. The license text is what counts. Version 1.7 and code published before the license change stay under the MIT License.
+
+Required Notice: Copyright 2026 grkygrt1476 (https://github.com/grkygrt1476/token-cat)
 
 A personal project, not affiliated with OpenAI, Anthropic, Google, GitHub, xAI, Perplexity or Cursor. Service names are trademarks of their owners.
 

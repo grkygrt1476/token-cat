@@ -12,6 +12,7 @@ $dir = "out/winget/$Version"
 New-Item -ItemType Directory -Force $dir | Out-Null
 function Put($name, $text) { [IO.File]::WriteAllText((Join-Path (Get-Location) "$dir/$name"), $text.Trim() + "`n", [Text.UTF8Encoding]::new($false)) }
 $m = '1.10.0'
+$license = if ([version]$Version -le [version]'1.7') { 'MIT' } else { 'PolyForm-Shield-1.0.0' } # 1.7 was published under MIT and stays so
 Put "$id.yaml" @"
 # yaml-language-server: `$schema=https://aka.ms/winget-manifest.version.$m.schema.json
 PackageIdentifier: $id
@@ -55,8 +56,8 @@ PublisherUrl: https://github.com/grkygrt1476
 PublisherSupportUrl: https://github.com/grkygrt1476/token-cat/issues
 PackageName: TokenCat
 PackageUrl: https://github.com/grkygrt1476/token-cat
-License: MIT
-LicenseUrl: https://github.com/grkygrt1476/token-cat/blob/main/LICENSE
+License: $license
+LicenseUrl: https://github.com/grkygrt1476/token-cat/blob/v$Version/LICENSE
 ShortDescription: AI plan usage dashboard, with a cat
 Description: Shows how much of your Claude, Codex (GPT), Gemini, Copilot and Grok limits is used, next to CPU, GPU and RAM, right in the Windows taskbar.
 Moniker: tokencat
