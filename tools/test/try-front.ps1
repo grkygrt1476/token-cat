@@ -38,7 +38,7 @@ function InFront { # it is what the pointer would meet in its middle
 function Glide($x, $y) { [Front.Win]::SetCursorPos([int]$x, [int]$y) | Out-Null; [Front.Win]::mouse_event(1, 1, 0, 0, [UIntPtr]::Zero); [Front.Win]::mouse_event(1, -1, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 60 }
 function Press($what) { [Front.Win]::mouse_event($what, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 100 }
 function Click($x, $y) { Glide $x $y; Start-Sleep -Milliseconds 400; Press 2; Press 4; Start-Sleep 1 }
-function Drag($x, $y, $dx, $dy) { Glide $x $y; Press 2; for ($i = 1; $i -le 10; $i++) { Glide ($x + $dx * $i / 10) ($y + $dy * $i / 10) }; Press 4; Start-Sleep 1 }
+function Drag([int]$x, [int]$y, [int]$dx, [int]$dy) { Glide $x $y; Press 2; for ($i = 1; $i -le 10; $i++) { Glide ($x + $dx * $i / 10) ($y + $dy * $i / 10) }; Press 4; Start-Sleep 1 }
 function Chosen { (Get-Content "$data\settings.json" -Raw | ConvertFrom-Json -AsHashtable).bars[$name] }
 
 New-Item -ItemType Directory -Force $data | Out-Null
@@ -75,7 +75,7 @@ try {
   Check (($c.L - $b.L) -eq -80 -and ($c.T - $b.T) -eq 60) "its middle drags it: $($b.L),$($b.T) to $($c.L),$($c.T)"
 
   if (-not $BeforePin) {
-    $pin = $c.R - 168, ($c.T + 15)
+    $pin = ($c.R - 168), ($c.T + 15)
     Click $pin[0] $pin[1]
     Check ((Chosen).loose -eq $true) 'the pin lets go'
     Check (InFront) 'and it stays where it was, in front, for now'

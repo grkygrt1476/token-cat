@@ -126,7 +126,7 @@ type app struct {
 }
 
 // version can be set when building: -ldflags "-X main.version=1.6"
-var version = "1.8"
+var version = "1.9"
 
 var a = &app{busy: map[string]bool{}, asked: map[string]time.Time{}, hist: map[string][]Point{}}
 
