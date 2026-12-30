@@ -63,14 +63,16 @@ curl -fsSL https://raw.githubusercontent.com/grkygrt1476/token-cat/main/install.
 
 | 서비스 | 연동 방식 |
 |---|---|
-| Claude | 자동 (Claude Code) |
-| Codex (GPT) | 자동 (Codex CLI) |
+| Claude | 자동 (Claude Code) 또는 직접 입력 |
+| Codex (GPT) | 자동 (Codex CLI) 또는 직접 입력 |
 | Gemini | 자동 (Antigravity CLI 1.5.22 이상) |
 | GitHub Copilot | 자동 (GitHub Copilot CLI) |
 | Grok, 새 Cursor 요금제 | 자동 (Grok Build) |
 | Perplexity, 기존 Cursor 요금제, 기타 서비스 | 직접 입력 |
 
 자동 연동에는 각 서비스의 공식 프로그램이 필요합니다. 설치되어 있지 않으면 **연결** 버튼을 눌러 설치할 수 있습니다.
+
+Claude와 Codex는 설치하지 않아도 쓸 수 있습니다. 대시보드에서 **설치 없이 사용**을 누르고, 사용량 페이지를 전체 복사한 뒤 붙여넣기 버튼을 누르세요. 이 방식은 자동으로 갱신되지 않습니다.
 
 > Grok은 문서화되지 않은 기능을 사용하므로 Grok 업데이트 후 동작하지 않을 수 있습니다.
 

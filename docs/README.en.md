@@ -63,14 +63,16 @@ When a new version is out, your character tells you in a speech bubble. Update o
 
 | Service | Connection |
 |---|---|
-| Claude | Automatic (Claude Code) |
-| Codex (GPT) | Automatic (Codex CLI) |
+| Claude | Automatic (Claude Code) or manual entry |
+| Codex (GPT) | Automatic (Codex CLI) or manual entry |
 | Gemini | Automatic (Antigravity CLI 1.5.22 or later) |
 | GitHub Copilot | Automatic (GitHub Copilot CLI) |
 | Grok, new Cursor plans | Automatic (Grok Build) |
 | Perplexity, legacy Cursor plans, other services | Manual entry |
 
 Automatic connections need each service's official program. If it isn't installed, press **Connect** to install it.
+
+Claude and Codex also work without installing anything. Press **No install** in the dashboard, copy the whole usage page, then press the paste button. These numbers do not refresh by themselves.
 
 > Grok uses an undocumented call and may stop working after a Grok update.
 

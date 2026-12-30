@@ -15,8 +15,8 @@ import (
 var repo = "grkygrt1476/token-cat"
 
 // notes is what this version brought, for the history.
-const notes = "· Mac 버전 (베타)\n· + 버튼으로 서비스 추가, CPU·RAM 숨기기\n· 링 아래에 계정과 요금제 표시 (숨기기 가능)\n· 캐릭터가 말풍선으로 한도 추세와 업데이트를 알림\n· 시간대별 사용량을 칸에서 바로 확인\n· 메뉴 구성과 문구 개선" +
-	"\nEnglish\n· Mac version (beta)\n· Add services with +, hide CPU·RAM in one click\n· Account and plan under each ring, or hidden\n· Your character tells how your limits are going\n· Hover over an hour to read its usage\n· Clearer menus and wording"
+const notes = "· Mac 버전 (베타)\n· + 버튼으로 서비스 추가, CPU·RAM 숨기기\n· 설치 없이 Claude·Codex 사용량 붙여넣기\n· 링 아래에 계정과 요금제 표시 (숨기기 가능)\n· 캐릭터가 말풍선으로 한도 추세와 업데이트를 알림\n· 시간대별 사용량을 칸에서 바로 확인\n· 메뉴 구성과 문구 개선" +
+	"\nEnglish\n· Mac version (beta)\n· Add services with +, hide CPU·RAM in one click\n· Paste Claude and Codex usage, nothing to install\n· Account and plan under each ring, or hidden\n· Your character tells how your limits are going\n· Hover over an hour to read its usage\n· Clearer menus and wording"
 
 var errNone = errors.New("404")
 

@@ -309,7 +309,12 @@ func (s *sheet) service(v *Service, y float64, alone bool) float64 {
 	}
 	if v.State != "ok" && !v.Hand {
 		line, act := stateLine(v)
-		s.put(fitText(s.t, tr(line), 11.5*s.k, (wide-120)*s.k), 30, y+26, 11.5, false, .72, 0)
+		room := wide - 120.0
+		if v.State == "missing" && byHand(v.Key) {
+			room -= 104
+			s.button(wide-182, y+5, 98, 26, "설치 없이 사용", "hand:"+v.Key, v.Color, false)
+		}
+		s.put(fitText(s.t, tr(line), 11.5*s.k, room*s.k), 30, y+26, 11.5, false, .72, 0)
 		if act != "" {
 			s.button(wide-78, y+5, 62, 26, act, "connect:"+v.Key, v.Color, true)
 		}
@@ -346,9 +351,9 @@ func (s *sheet) service(v *Service, y float64, alone bool) float64 {
 	}
 	meters := v.Meters
 	if v.Hand && len(meters) == 0 {
-		meters = []Meter{{Label: "월간", Hours: 730, Used: -1}}
-		if v.Key == "perplexity" {
-			meters[0] = Meter{Label: "주간", Hours: 168, Used: -1}
+		meters = noMeters(v.Key)
+		for i := range meters {
+			meters[i].Used = -1
 		}
 	}
 	for i, m := range meters {
@@ -390,11 +395,18 @@ func (s *sheet) service(v *Service, y float64, alone bool) float64 {
 		if v.Key == "own" && v.Page == "" {
 			how[1] = "이름을 설정하고 사용량 텍스트를 복사한 후"
 		}
+		if byHand(v.Key) {
+			how[0] = "설치 없이 사용량을 직접 입력합니다."
+		}
 		for _, line := range how {
 			s.put(line, 30, y+6, 11, false, .72, 0)
 			y += 16
 		}
 		y += 4
+	}
+	if v.Hand && byHand(v.Key) && alone {
+		s.button(30, y+2, 110, 24, "자동 연결로 전환", "auto:"+v.Key, v.Color, false)
+		y += 32
 	}
 	return y + 3
 }
