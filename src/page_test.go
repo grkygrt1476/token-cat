@@ -87,7 +87,9 @@ func TestCopied(t *testing.T) {
 
 // Claude without its program: chosen, kept through a restart, and given back.
 func TestNoInstall(t *testing.T) {
-	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	for _, v := range []string{"APPDATA", "HOME", "XDG_CONFIG_HOME"} { // each system's own: never the settings of whoever runs this
+		t.Setenv(v, t.TempDir())
+	}
 	was := a
 	defer func() { a = was }()
 	start := func() {
