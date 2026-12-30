@@ -554,8 +554,8 @@ func (a *app) proc(h uintptr, m uint32, w, l uintptr) uintptr {
 		}
 	case 0x201:
 		if s != nil {
-			if s.set.Float {
-				layer(h, ^uintptr(0)) // a press brings it up, as it does any window
+			if s.set.Float && s.set.Loose { // a press brings it up, as it does any window
+				front(h)
 			}
 			a.mouseDown(s, lx)
 			u("SetCapture", h)

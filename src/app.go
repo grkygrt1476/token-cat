@@ -885,7 +885,9 @@ func (a *app) press(s *strip, do string) {
 			a.say(a.word, "마우스를 올리면 불투명하게 표시됩니다")
 		}
 	case do == "pin" && s != nil:
-		s.set.Loose = !s.set.Loose
+		if s.set.Loose = !s.set.Loose; s.set.Loose {
+			front(s.win) // it is the active window now, so that a press on another one covers it
+		}
 		a.save()
 		a.redraw()
 	case do == "menu":
