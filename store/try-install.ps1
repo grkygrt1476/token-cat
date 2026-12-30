@@ -48,6 +48,11 @@ try {
   Offer '8.1'; Install
   if (-not (Said ' 8.1')) { $bad += '8.1 did not start after the update' }
   if (@(Get-Process TokenCat -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe }).Count -lt 1) { $bad += 'nothing runs after the update' }
+  # two installations at the same moment: both must end well, and one whole program must be there
+  $both = 1..2 | ForEach-Object { Copy-Item "$web\TokenCat.exe" "$PWD\out\setup$_.exe" -Force; Start-Process "$PWD\out\setup$_.exe" '--install' -PassThru }
+  $both | ForEach-Object { $null = $_.Handle; $_.WaitForExit(90000) | Out-Null; if ($_.ExitCode -ne 0) { $bad += "one of two installations at once ended with $($_.ExitCode)" } }
+  if ((Get-FileHash $exe).Hash -ne (Get-FileHash "$web\TokenCat.exe").Hash) { $bad += 'the program is not whole after two installations at once' }
+  Start-Sleep 4
   $was = (Get-FileHash $exe).Hash
   Offer '8.2' $true; Install
   if ((Get-FileHash $exe).Hash -ne $was) { $bad += 'a file that does not match was installed' }
