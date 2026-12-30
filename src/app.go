@@ -332,7 +332,13 @@ func (a *app) refresh(keys ...string) {
 	}
 }
 
-func (a *app) connect(key string) {
+// signsIn tells whether connecting opens the sign-in. The button of a failed reading only tries again; the menu, and an account
+// without limits, are about another account.
+func signsIn(s *Service, menu bool) bool {
+	return menu || s.State != "error" || s.Why == noPlan
+}
+
+func (a *app) connect(key string, menu bool) {
 	a.mu.Lock()
 	s := a.find(key)
 	hand := s.Hand
@@ -348,7 +354,7 @@ func (a *app) connect(key string) {
 		a.openPanel(a.here(), key)
 		return
 	}
-	a.link(key)
+	a.link(key, menu)
 }
 
 // noInstall uses a service without its official program: its numbers are copied from its page.
@@ -378,16 +384,16 @@ func (a *app) automatic(key string) {
 }
 
 // link signs in with the official program, which is installed first when it is missing.
-func (a *app) link(key string) {
+func (a *app) link(key string, menu bool) {
 	a.mu.Lock()
 	s := a.find(key)
-	state, name, tool, site, hand, busy := s.State, s.title(), s.Tool, s.Site, s.Hand, a.busy[key]
+	again, name, tool, site, hand, busy := !signsIn(s, menu), s.title(), s.Tool, s.Site, s.Hand, a.busy[key]
 	a.mu.Unlock()
 	if busy {
 		return
 	}
 	install := program(key) == ""
-	if state == "error" || hand && !install {
+	if again || hand && !install {
 		if hand {
 			a.automatic(key)
 		}
@@ -885,11 +891,11 @@ func (a *app) press(s *strip, do string) {
 	case do == "pc":
 		a.togglePanel(s, "pc")
 	case strings.HasPrefix(do, "connect:"):
-		a.connect(do[8:])
+		a.connect(do[8:], false)
 	case strings.HasPrefix(do, "hand:"):
 		a.noInstall(do[5:])
 	case strings.HasPrefix(do, "auto:"):
-		a.link(do[5:])
+		a.link(do[5:], false)
 	}
 }
 
@@ -1238,7 +1244,7 @@ func (a *app) menu(s *strip) {
 		a.refresh()
 		a.redraw()
 	case id >= 200 && id < 200+len(all):
-		a.connect(all[id-200].Key)
+		a.connect(all[id-200].Key, true)
 	case id >= 230 && id < 230+len(keys) && here:
 		a.choose(s, keys[id-230])
 	case id == 48 && here:

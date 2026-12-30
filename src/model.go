@@ -334,14 +334,36 @@ func scopeName(v any) string {
 	return ""
 }
 
-// claudeMeters reads the answer of "claude -p /usage --output-format json".
-func claudeMeters(out string, now time.Time) []Meter {
-	var doc any
+// claudeDoc finds the JSON in what Claude Code printed.
+func claudeDoc(out string) (doc any) {
 	for _, part := range append([]string{out}, strings.Split(out, "\n")...) {
 		if json.Unmarshal([]byte(strings.TrimSpace(part)), &doc) == nil && doc != nil {
 			break
 		}
 	}
+	return
+}
+
+// claudeWords is the text of the answer, without the JSON around it.
+func claudeWords(out string) string {
+	doc, words := claudeDoc(out), out
+	if m := anyMap(doc); m != nil {
+		if s, ok := m["result"].(string); ok {
+			words = s
+		}
+	} else if l, ok := doc.([]any); ok {
+		for _, o := range l {
+			if s, ok := anyMap(o)["result"].(string); ok && s != "" {
+				words = s
+			}
+		}
+	}
+	return words
+}
+
+// claudeMeters reads the answer of "claude -p /usage --output-format json".
+func claudeMeters(out string, now time.Time) []Meter {
+	doc := claudeDoc(out)
 	found, order := map[string]*Meter{}, []string{}
 	put := func(session bool, name string, used float64, reset time.Time) {
 		m := Meter{Label: "5시간", Hours: 5, Used: math.Max(0, math.Min(100, used)), Reset: reset}
@@ -389,18 +411,7 @@ func claudeMeters(out string, now time.Time) []Meter {
 		}
 	}
 	walk(doc, 0)
-	words := out
-	if m := anyMap(doc); m != nil {
-		if s, ok := m["result"].(string); ok {
-			words = s
-		}
-	} else if l, ok := doc.([]any); ok {
-		for _, o := range l {
-			if s, ok := anyMap(o)["result"].(string); ok && s != "" {
-				words = s
-			}
-		}
-	}
+	words := claudeWords(out)
 	at := reUsage.FindAllStringSubmatchIndex(words, -1)
 	for i, m := range reUsage.FindAllStringSubmatch(words, -1) {
 		// the reset stands between this limit and the next one
