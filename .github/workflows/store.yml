@@ -1,0 +1,40 @@
+# Makes the package for the Microsoft Store. The three names are on Partner Center: your app > Product identity.
+name: store package
+on:
+  workflow_dispatch:
+    inputs:
+      name:
+        description: Package/Identity/Name
+        required: true
+      publisher:
+        description: Package/Identity/Publisher (CN=...)
+        required: true
+      shown:
+        description: Package/Properties/PublisherDisplayName
+        required: true
+      version:
+        description: Version, such as 1.5
+        required: true
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version: stable
+      - name: package
+        shell: pwsh
+        env:
+          PKG_NAME: ${{ inputs.name }}
+          PKG_PUBLISHER: ${{ inputs.publisher }}
+          PKG_SHOWN: ${{ inputs.shown }}
+          PKG_VERSION: ${{ inputs.version }}
+        run: ./store/package.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TokenCat-msix
+          path: out/TokenCat.msix

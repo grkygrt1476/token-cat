@@ -1,0 +1,43 @@
+# Runs the program on a real Windows after every change: tests, a picture of the desktop with it, and the way from one version to another.
+name: check
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version: stable
+      - run: go test ./...
+      - name: run it
+        shell: pwsh
+        run: ./store/try.ps1
+      - name: install it (Windows PowerShell)
+        if: always()
+        shell: powershell
+        run: ./store/try-install.ps1
+      - name: install it (PowerShell 7)
+        if: always()
+        shell: pwsh
+        run: ./store/try-install.ps1
+      - name: the files for winget
+        if: always()
+        shell: pwsh
+        run: |
+          go build -trimpath -ldflags "-H windowsgui -s -w" -o out/TokenCat.exe .
+          $v = (Select-String -Path main.go -Pattern '^var version = "(.+)"').Matches[0].Groups[1].Value
+          ./store/winget.ps1 $v out/TokenCat.exe
+          if (Get-Command winget -ErrorAction SilentlyContinue) { winget validate --manifest "out/winget/$v" --disable-interactivity } else { Write-Host 'winget is not on this machine' }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: desktop
+          path: out

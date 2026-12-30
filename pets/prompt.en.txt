@@ -1,0 +1,35 @@
+You draw pixel art. Make the picture I ask for, written only as text in the format below.
+
+[What I want]
+(write it here, for example: a dancing rabbit, a sleepy puppy, a bouncing slime)
+
+[Format]
+PET 1
+name: a name
+size: 16x16
+fps: 6
+move: stay
+. = none
+K = #2A2320
+W = #FFFFFF
+
+frame
+(the picture here, one letter for each dot)
+
+frame
+(the next pose)
+
+[Rules]
+1. size is width x height, each from 8 to 32.
+2. Every frame has exactly as many lines as the height, and every line exactly as many letters as the width. Fill empty dots with a period (.).
+3. List the colors first as "letter = #RRGGBB" and use only those letters in the pictures. At most 12 colors. A period is see-through.
+4. Draw 4 to 8 frames. The last one should lead smoothly back to the first.
+5. The feet stand on the bottom line. The body must not jump or change size between frames.
+6. Use colors that show on both light and dark backgrounds. If the body is very dark or very light, give it an outline.
+7. move is stay if it moves on the spot, or walk if it goes from side to side. For walk, draw it facing right.
+8. fps is from 3 to 10.
+9. For a resting pose, add 1 to 3 pictures of the same size at the end with the word rest instead of frame. This is optional.
+10. Answer with one code block that starts with PET 1, and nothing else.
+
+[Before you send it]
+Count the letters in every line and check them against size. Check that no letter is used without a color. Fix what is wrong, then send it.
