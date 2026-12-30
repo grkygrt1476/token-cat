@@ -60,6 +60,66 @@ func TestPages(t *testing.T) {
 	}
 }
 
+// What is copied from Claude's and Codex's own pages.
+func TestCopied(t *testing.T) {
+	now := time.Date(2026, 12, 30, 14, 0, 0, 0, time.Local) // a Wednesday
+	for _, x := range []struct{ name, key, text, want string }{
+		{"claude, korean", "claude", "설정\n사용량\n플랜 사용 한도\n현재 세션\n4시간 46분 후 재설정\n4% 사용됨\n주간 한도\n사용 한도에 대해 자세히 알아보기\n모든 모델\n월요일 오후 8:00에 재설정\n40% 사용됨\nClaude Design\n월요일 오후 8:00에 재설정\n7% 사용됨\n마지막 업데이트: 방금\n추가 사용량\nUS$16.91 사용, US$20 월간 지출 한도\n85% 사용됨",
+			"[5시간 4 5h 12-30 18:46][주간 40 168h 01-04 20:00][Claude Design 주간 7 168h 01-04 20:00]"},
+		{"claude, english", "claude", "Plan usage limits\nCurrent session\nResets in 3 hr 12 min\n8% used\nWeekly limits\nLearn more about usage limits\nAll models\nResets Thu 8:00 PM\n21% used\nSonnet only\nYou haven't used Sonnet yet\n0% used\nExtra usage\n$5.00 spent\n50% used",
+			"[5시간 8 5h 12-30 17:12][주간 21 168h 12-31 20:00][Sonnet 주간 0 168h -]"},
+		{"claude, session not started", "claude", "현재 세션\n메시지를 보내면 시작됩니다\n0% 사용됨\n주간 한도\n모든 모델\n(목) 오후 8:00에 재설정\n21% 사용됨", "[5시간 0 5h -][주간 21 168h 12-31 20:00]"},
+		{"claude, reset below", "claude", "Current session\n8% used\nResets in 3 hr 12 min\nAll models\n21% used\nResets Thu 8:00 PM", "[5시간 8 5h 12-30 17:12][주간 21 168h 12-31 20:00]"},
+		{"codex", "codex", "Usage\n5 hour usage limit\n72%\nremaining\nResets 3:15 PM\nWeekly usage limit\n41% remaining\nResets Jan 3, 2027 9:00 AM\nCredits remaining\n0", "[5시간 28 5h 12-30 15:15][주간 59 168h 01-03 09:00]"},
+		{"codex, korean", "codex", "5시간 사용 한도\n72%\n남음\n오후 3:15에 재설정\n주간 사용 한도\n41%\n남음\n2027. 1. 3. 오전 9:00에 재설정", "[5시간 28 5h 12-30 15:15][주간 59 168h 01-03 09:00]"},
+		{"another page", "claude", "안녕하세요\n무엇을 도와드릴까요?", ""},
+	} {
+		if got := say(copiedMeters(x.key, x.text, now)); got != x.want {
+			t.Errorf("%s:\n got %s\nwant %s", x.name, got, x.want)
+		}
+	}
+	// a session that is over is not followed by one that nobody started
+	k := &Kept{Hand: true, Meters: []Meter{{"5시간", 5, 80, now.Add(-time.Hour)}, {"주간", 168, 30, now.Add(-time.Hour)}}}
+	if !k.roll(now) || k.Meters[0].Used != 0 || !k.Meters[0].Reset.IsZero() || !k.Meters[1].Reset.Equal(now.Add(167*time.Hour)) {
+		t.Errorf("%+v", k.Meters)
+	}
+}
+
+// Claude without its program: chosen, kept through a restart, and given back.
+func TestNoInstall(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	was := a
+	defer func() { a = was }()
+	start := func() {
+		a = &app{busy: map[string]bool{}, asked: map[string]time.Time{}, hist: map[string][]Point{}, svc: newServices()}
+		a.set, _ = loadSettings()
+		a.wear()
+	}
+	start()
+	s := a.find("claude")
+	if s.Hand {
+		t.Fatal("automatic to begin with")
+	}
+	a.keep("claude", func(k *Kept) { k.Hand = true })
+	if !s.Hand || s.State != "hand" || a.find("codex").Hand {
+		t.Errorf("%+v", s)
+	}
+	a.press(nil, "set:claude:1:40")
+	a.refresh("claude")
+	if a.busy["claude"] || s.State != "ok" || len(s.Meters) != 2 || s.Meters[1].Used != 40 {
+		t.Errorf("%+v", s)
+	}
+	start()
+	if s = a.find("claude"); !s.Hand || len(s.Meters) != 2 || s.Meters[1].Used != 40 {
+		t.Errorf("after a restart %+v", s)
+	}
+	a.automatic("claude")
+	start()
+	if s = a.find("claude"); s.Hand || s.State != "" || len(s.Meters) != 0 {
+		t.Errorf("given back %+v", s)
+	}
+}
+
 func TestKept(t *testing.T) {
 	now := time.Date(2026, 12, 30, 14, 0, 0, 0, time.Local)
 	k := &Kept{Meters: []Meter{{"월간", 730, 80, now.AddDate(0, 0, -1)}, {"주간", 168, 30, now.Add(-20 * 24 * time.Hour)}, {"x", 5, 9, time.Time{}}, {"y", 168, 7, now.Add(time.Hour)}}}

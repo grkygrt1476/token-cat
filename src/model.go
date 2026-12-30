@@ -54,6 +54,9 @@ func newServices() []*Service {
 // startsHidden are the ones a person turns on themselves, so that the strip stays tidy.
 var startsHidden = []string{"gemini", "copilot", "perplexity", "grok", "cursor", "own"}
 
+// byHand says that a service that is read automatically can be used without its program too, from its copied page.
+func byHand(key string) bool { return key == "claude" || key == "codex" }
+
 func (s *Service) full() string {
 	if s.Full != "" {
 		return tr(s.Full)
