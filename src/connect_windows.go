@@ -19,10 +19,12 @@ func program(key string) string {
 	local := os.Getenv("LOCALAPPDATA")
 	switch key {
 	case "claude":
-		return firstFile(home(".local", "bin", "claude.exe"), filepath.Join(local, "Microsoft", "WinGet", "Links", "claude.exe"), onPath("claude"))
+		return firstFile(home(".local", "bin", "claude.exe"), filepath.Join(local, "Microsoft", "WinGet", "Links", "claude.exe"), onPath("claude"),
+			inApp(filepath.Join(os.Getenv("APPDATA"), "Claude", "claude-code"), "claude.exe"),
+			inApp(filepath.Join(local, "Packages", "Claude_*", "LocalCache", "Roaming", "Claude", "claude-code"), "claude.exe")) // the app as a package
 	case "codex":
 		return firstFile(newest(home(".codex", "packages", "standalone", "releases", "*", "bin", "codex.exe")), newest(home(".codex", "packages", "standalone", "releases", "*", "codex.exe")),
-			filepath.Join(local, "Programs", "OpenAI", "Codex", "bin", "codex.exe"), onPath("codex"))
+			filepath.Join(local, "Programs", "OpenAI", "Codex", "bin", "codex.exe"), onPath("codex"), inApp(filepath.Join(local, "OpenAI", "Codex", "bin"), "codex.exe"))
 	case "grok":
 		return firstFile(home(".grok", "bin", "grok.exe"), onPath("grok"))
 	case "gemini":

@@ -37,8 +37,12 @@ func firstFile(list ...string) string {
 
 func onPath(name string) string { p, err := exec.LookPath(name); _ = err; return p }
 
-func newest(pattern string) string {
-	l, _ := filepath.Glob(pattern)
+func newest(patterns ...string) string {
+	var l []string
+	for _, p := range patterns {
+		m, _ := filepath.Glob(p)
+		l = append(l, m...)
+	}
 	sort.Slice(l, func(i, j int) bool {
 		a, _ := os.Stat(l[i])
 		b, _ := os.Stat(l[j])
@@ -48,6 +52,13 @@ func newest(pattern string) string {
 		return l[0]
 	}
 	return ""
+}
+
+// inApp finds the program that a company's desktop app keeps for itself, for those who have the app and installed nothing else.
+// The app puts each version in a folder of its own, and newer apps one more folder below that.
+func inApp(folder string, file ...string) string {
+	end := filepath.Join(file...)
+	return newest(filepath.Join(folder, "*", end), filepath.Join(folder, "*", "*", end))
 }
 
 func signedOut(s string) bool {
