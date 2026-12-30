@@ -22,6 +22,7 @@ type BarSet struct {
 	Look     int             `json:"look"`  // 0 fits itself; 1 rings and computer, 2 rings, 3 lines, 4 numbers
 	Strip    bool            `json:"strip"` // off the taskbar: a strip instead of the small window
 	Wide     float64         `json:"wide"`  // how wide the small window was pulled; 0: as it comes
+	Loose    bool            `json:"loose"` // off the taskbar: other windows may cover it; otherwise it is held in front
 }
 
 // Settings is all that is kept, in one small file on this computer.

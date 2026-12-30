@@ -107,6 +107,10 @@ func (p pen) icon(name string, x, y float64, col rgb, a float64) {
 	switch name {
 	case "hide":
 		p.path(t, col, a, at(3.5, 8, 12.5, 8)...)
+	case "pin": // a drawing pin
+		p.path(t, col, a, at(5.4, 2.6, 10.6, 2.6)...)
+		p.path(t, col, a, at(6.3, 2.8, 6.3, 6.8, 4, 9.6, 12, 9.6, 9.7, 6.8, 9.7, 2.8)...)
+		p.path(t, col, a, at(8, 9.8, 8, 13.8)...)
 	case "dock":
 		p.path(t, col, a, at(10.5, 2.5, 13.5, 2.5, 13.5, 13.5, 10.5, 13.5, 10.5, 2.5)...)
 		p.path(t, col, a, at(2, 8, 7.5, 8)...)
@@ -334,7 +338,10 @@ func drawCard(l Look, t Texter, u, seat float64, docks bool, want float64) (*Can
 	if len(l.Gauges) > 0 {
 		right = cardPC
 	}
-	least := 266.0                       // the bar's buttons stand side by side
+	least := 266.0 // the bar's buttons stand side by side
+	if docks {
+		least += 23 // the pin
+	}
 	fresh := l.New != "" && l.Pet == nil // otherwise the pet says it
 	if fresh {
 		least += 34
@@ -434,13 +441,13 @@ func drawCard(l Look, t Texter, u, seat float64, docks bool, want float64) (*Can
 		c.box((13+float64(i%3)*4.6)*u, (12+float64(i/3)*4.6)*u, 2*u, 2*u, u, soft, .8)
 	}
 	x := wide - 16
-	for _, name := range []string{"menu", "", "fade", "theme", "pc", "", "all", "dock", "hide"} {
+	for _, name := range []string{"menu", "", "fade", "theme", "pc", "", "all", "dock", "pin", "hide"} {
 		if name == "" {
 			c.box((x+5)*u, 9*u, math.Max(1, u), 13*u, 0, hair, hairA)
 			x -= 7
 			continue
 		}
-		if name == "dock" && !docks {
+		if (name == "dock" || name == "pin") && !docks {
 			continue
 		}
 		a := .82
@@ -450,6 +457,11 @@ func drawCard(l Look, t Texter, u, seat float64, docks bool, want float64) (*Can
 		do := map[string]string{"dock": "takeoff", "all": "s:", "pc": "pc?"}[name]
 		if do == "" {
 			do = name
+		}
+		if name == "pin" && l.Loose {
+			a = .4
+		} else if name == "pin" { // held: it looks pressed
+			c.box((x-11)*u, 4*u, 22*u, 22*u, 6*u, ink, .12)
 		}
 		if l.Tip == do {
 			c.box((x-11)*u, 4*u, 22*u, 22*u, 6*u, ink, .12)

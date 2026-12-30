@@ -121,7 +121,7 @@ var english = map[string]string{
 	"연결되지 않음": "Not connected", "연결": "Connect", "로그인이 필요합니다": "Sign-in required", "로그인": "Sign in",
 	"브라우저에서 로그인을 완료해 주세요": "Complete the sign-in in your browser", "다시 시도": "Retry", "불러오는 중…": "Loading…",
 	// signs
-	"새로고침": "Refresh", "작업 표시줄에 고정": "Pin to taskbar", "메뉴 막대에 고정": "Pin to menu bar", "앱을 응용 프로그램 폴더로 옮긴 뒤 다시 시도해 주세요.": "Move the app to the Applications folder and try again.", "창으로 분리": "Detach", "사용량 페이지 열기": "Open usage page", "붙여넣기": "Paste",
+	"새로고침": "Refresh", "작업 표시줄에 고정": "Pin to taskbar", "맨 앞에 고정": "Always on top", "맨 앞 고정 해제": "Turn off always on top", "메뉴 막대에 고정": "Pin to menu bar", "앱을 응용 프로그램 폴더로 옮긴 뒤 다시 시도해 주세요.": "Move the app to the Applications folder and try again.", "창으로 분리": "Detach", "사용량 페이지 열기": "Open usage page", "붙여넣기": "Paste",
 	"이름 바꾸기": "Rename", "새 버전 %s": "New version %s", "사용량 설정": "Set usage", "리셋 날짜 설정": "Set reset date",
 	"트레이로 최소화": "Minimize to tray", "창 닫기": "Close window", "설정": "Settings", "항목 추가": "Add", "계정 정보 표시": "Show account", "계정 정보 숨기기": "Hide account", "CPU·RAM 숨기기": "Hide CPU·RAM", "CPU·RAM 표시": "Show CPU·RAM", "너비 초기화": "Reset width",
 	// the open card

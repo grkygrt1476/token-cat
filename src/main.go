@@ -210,13 +210,61 @@ func (a *app) fullScreen(over rect) bool {
 	if r.L > over.L || r.T > over.T || r.R < over.R || r.B < over.B {
 		return false
 	}
-	c := className(f)
+	return !ofWindows(f)
+}
+
+// ofWindows says that a window is a part of Windows itself: the desktop, the taskbar, the start menu.
+func ofWindows(h uintptr) bool {
+	c := className(h)
 	for _, s := range []string{"Progman", "WorkerW", "Windows.UI", "Xaml", "Shell_", "TopLevelWindowForOverflow", "ForegroundStaging"} {
 		if strings.HasPrefix(c, s) {
-			return false
+			return true
 		}
 	}
-	return true
+	return false
+}
+
+// behind says that a window meant to be above all others is not: it lost that place, or an ordinary window lies over it all the same.
+func behind(w uintptr) bool {
+	if !topmost(w) {
+		return true
+	}
+	r := windowRect(w)
+	h := u("GetWindow", w, 3)
+	for n := 0; h != 0 && n < 400; n++ {
+		if !topmost(h) && u("IsWindowVisible", h) != 0 && !ofWindows(h) {
+			if o := windowRect(h); o.L < r.R && o.R > r.L && o.T < r.B && o.B > r.T {
+				return true
+			}
+		}
+		h = u("GetWindow", h, 3)
+	}
+	return false
+}
+
+// hold keeps what stands off the taskbar in front of the other windows, or lets them cover it, as the person chose.
+func (a *app) hold(s *strip) {
+	switch {
+	case s.set.Loose:
+		if topmost(s.win) { // to the front of the ordinary ones
+			layer(s.win, ^uintptr(1))
+		}
+	case time.Since(s.raisedAt) > time.Second && behind(s.win):
+		if time.Since(s.raisedAt) > time.Minute {
+			logLine(s.name + " 뒤로 밀려나 맨 앞으로 올림")
+		}
+		s.raisedAt = time.Now()
+		layer(s.win, ^uintptr(0))
+	}
+}
+
+// raise brings everything off the taskbar to the front once.
+func (a *app) raise() {
+	for _, s := range a.strips {
+		if s.shown && s.set.Float {
+			layer(s.win, ^uintptr(0)) // hold lets go again where it is not to stay there
+		}
+	}
 }
 
 // see-through, above everything, not in the taskbar's own list; only the card may take the keyboard
@@ -376,7 +424,9 @@ func (a *app) place(s *strip) {
 	}
 	a.lay(s, l, x, y, dock)
 	if dock && under(s.win, s.barWin) {
-		u("SetWindowPos", s.win, ^uintptr(0), 0, 0, 0, 0, 0x13)
+		layer(s.win, ^uintptr(0))
+	} else if !dock {
+		a.hold(s)
 	}
 }
 
@@ -504,6 +554,9 @@ func (a *app) proc(h uintptr, m uint32, w, l uintptr) uintptr {
 		}
 	case 0x201:
 		if s != nil {
+			if s.set.Float && s.set.Loose { // a press brings it up, as it does any window
+				front(h)
+			}
 			a.mouseDown(s, lx)
 			u("SetCapture", h)
 		}
@@ -581,6 +634,7 @@ func (a *app) mainProc(h uintptr, m uint32, w, l uintptr) uintptr {
 		a.swapped(w == 1)
 		return 0
 	case msgOpen:
+		a.raise()
 		a.openPanel(a.here(), "")
 		return 0
 	case msgTray:
@@ -591,6 +645,7 @@ func (a *app) mainProc(h uintptr, m uint32, w, l uintptr) uintptr {
 				back = back || s.tucked
 				s.tucked = false
 			}
+			a.raise()
 			if back {
 				a.redraw()
 			} else {

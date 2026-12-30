@@ -15,8 +15,8 @@ import (
 var repo = "grkygrt1476/token-cat"
 
 // notes is what this version brought, for the history.
-const notes = "· Mac 버전 (베타)\n· + 버튼으로 서비스 추가, CPU·RAM 숨기기\n· Claude·ChatGPT 데스크톱 앱이 있으면 CLI 설치 불필요\n· 설치 없이 Claude·Codex 사용량 붙여넣기\n· 링 아래에 계정과 요금제 표시 (숨기기 가능)\n· 캐릭터가 말풍선으로 한도 추세와 업데이트를 알림\n· 시간대별 사용량을 칸에서 바로 확인\n· Claude 로그인이 필요할 때 로그인 버튼 표시\n· 메뉴 구성과 문구 개선" +
-	"\nEnglish\n· Mac version (beta)\n· Add services with +, hide CPU·RAM in one click\n· No CLI needed with the Claude or ChatGPT desktop app\n· Paste Claude and Codex usage, nothing to install\n· Account and plan under each ring, or hidden\n· Your character tells how your limits are going\n· Hover over an hour to read its usage\n· Offers to sign in when Claude needs it\n· Clearer menus and wording"
+const notes = "· 창을 맨 앞에 고정하는 버튼\n· 창이 다른 창 뒤로 밀려나면 자동으로 다시 앞으로" +
+	"\nEnglish\n· A button that keeps the window always on top\n· The window comes back when it falls behind others"
 
 var errNone = errors.New("404")
 

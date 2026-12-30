@@ -341,7 +341,13 @@ func screenOf(h uintptr) rect { return monitorOf(h).All }
 func screens() int            { return int(u("GetSystemMetrics", 80)) }
 func systemKorean() bool      { return call(kernel32, "GetUserDefaultUILanguage")&0x3FF == 0x12 }
 
+func topmost(h uintptr) bool { return u("GetWindowLongW", h, ^uintptr(19))&8 != 0 }
+
+// layer puts a window above all others (-1) or in front of the ordinary ones (-2), where it is and without giving it the keyboard.
+func layer(h, where uintptr) { u("SetWindowPos", h, where, 0, 0, 0, 0, 0x13) }
+
 func front(h uintptr) {
+	layer(h, ^uintptr(0))
 	u("ShowWindow", h, 5)
 	u("SetForegroundWindow", h)
 }
