@@ -19,7 +19,6 @@ Add-Type -Namespace First -Name Win -MemberDefinition @'
 [DllImport("user32.dll")] public static extern bool PostMessageW(IntPtr h, uint m, IntPtr w, IntPtr l);
 '@
 [First.Win]::SetProcessDPIAware() | Out-Null
-[First.Win]::SetProcessDPIAware() | Out-Null
 $data = "$env:APPDATA\TokenCat"
 $there = "$env:LOCALAPPDATA\Programs\TokenCat\TokenCat.exe"
 $run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'

@@ -26,8 +26,6 @@ jobs:
       - run: go -C src test ./...
       - name: run it
         shell: pwsh
-        env:
-          SHOW_PICTURES: ${{ inputs.pictures }}
         run: ./tools/test/try.ps1
       - name: the window, in front and dragged
         if: always() && steps.code.outcome == 'success'
@@ -40,6 +38,10 @@ jobs:
         if: always() && steps.code.outcome == 'success'
         shell: pwsh
         run: ./tools/test/try-first.ps1 -Exe "$PWD/front/TokenCat.exe"
+      - name: pictures in the log
+        if: always() && inputs.pictures
+        shell: pwsh
+        run: ./tools/test/pictures.ps1
       - name: install it (Windows PowerShell)
         if: always() && steps.code.outcome == 'success'
         shell: powershell
