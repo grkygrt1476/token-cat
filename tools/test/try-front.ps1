@@ -35,10 +35,10 @@ function InFront { # it is what the pointer would meet in its middle
   Write-Host "     at $($r.L) $($r.T) $($r.R) $($r.B), topmost=$top, seen=$seen"
   return $seen
 }
-function Move($x, $y) { [Front.Win]::SetCursorPos([int]$x, [int]$y) | Out-Null; [Front.Win]::mouse_event(1, 1, 0, 0, [UIntPtr]::Zero); [Front.Win]::mouse_event(1, -1, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 60 }
+function Glide($x, $y) { [Front.Win]::SetCursorPos([int]$x, [int]$y) | Out-Null; [Front.Win]::mouse_event(1, 1, 0, 0, [UIntPtr]::Zero); [Front.Win]::mouse_event(1, -1, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 60 }
 function Press($what) { [Front.Win]::mouse_event($what, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 100 }
-function Click($x, $y) { Move $x $y; Start-Sleep -Milliseconds 400; Press 2; Press 4; Start-Sleep 1 }
-function Drag($x, $y, $dx, $dy) { Move $x $y; Press 2; for ($i = 1; $i -le 10; $i++) { Move ($x + $dx * $i / 10) ($y + $dy * $i / 10) }; Press 4; Start-Sleep 1 }
+function Click($x, $y) { Glide $x $y; Start-Sleep -Milliseconds 400; Press 2; Press 4; Start-Sleep 1 }
+function Drag($x, $y, $dx, $dy) { Glide $x $y; Press 2; for ($i = 1; $i -le 10; $i++) { Glide ($x + $dx * $i / 10) ($y + $dy * $i / 10) }; Press 4; Start-Sleep 1 }
 function Chosen { (Get-Content "$data\settings.json" -Raw | ConvertFrom-Json -AsHashtable).bars[$name] }
 
 New-Item -ItemType Directory -Force $data | Out-Null

@@ -144,6 +144,7 @@ type Look struct {
 	Say      string // a few words in place of the time of the last reading
 	Pet      *Pet
 	NoWho    bool    // accounts and plans are covered
+	Loose    bool    // the small window is not held in front
 	Spin     float64 // how far round the arrow has gone, while something is checked
 }
 

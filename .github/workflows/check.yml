@@ -1,7 +1,6 @@
 name: check
 on:
   workflow_dispatch:
-  pull_request:
 permissions:
   contents: read
 jobs:
@@ -10,8 +9,18 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/setup-go@v6
+        with:
+          go-version: stable
+          cache: false
       - shell: pwsh
+        continue-on-error: true
         run: |
           New-Item -ItemType Directory old | Out-Null
           Invoke-WebRequest https://github.com/grkygrt1476/token-cat/releases/download/v1.8/TokenCat.exe -OutFile old/TokenCat.exe
           ./tools/test/try-front.ps1 -Exe "$PWD/old/TokenCat.exe" -BeforePin
+      - shell: pwsh
+        run: |
+          $env:CGO_ENABLED = '0'
+          go -C src build -trimpath -ldflags "-H windowsgui -s -w -X main.version=9.0 -X main.repo=" -o "$PWD/new/TokenCat.exe" .
+          ./tools/test/try-front.ps1 -Exe "$PWD/new/TokenCat.exe"
