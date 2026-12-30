@@ -52,7 +52,7 @@ function Hide { # as the menu's "hide widget" leaves it
   Start-Process explorer.exe $there; Start-Sleep 4
 }
 Quit
-Remove-Item $data, (Split-Path $there), $apps -Recurse -Force -ErrorAction SilentlyContinue
+Remove-Item $data, "$env:APPDATA\AILimitLight", (Split-Path $there), $apps -Recurse -Force -ErrorAction SilentlyContinue
 Remove-ItemProperty $run TokenCat -ErrorAction SilentlyContinue
 $got = "$PWD\out\got\TokenCat.exe" # not the folder for downloads: the mark of the browser has to be enough
 New-Item -ItemType Directory -Force (Split-Path $got) | Out-Null
@@ -69,7 +69,8 @@ try {
   Start-Sleep 3
   Check (Runs) 'a double click on the download installs it, and the installed one runs'
   Check (Widget) 'its widget shows'
-  Check ((Shown 'TokenCatCard') -ne [IntPtr]::Zero) 'and the dashboard, the first time'
+  $r = New-Object First.Win+Rect; [First.Win]::GetWindowRect((Shown 'TokenCatCard'), [ref]$r) | Out-Null
+  Check ($r.B - $r.T -gt 120) 'and the dashboard, the first time' # a balloon is lower
   Check (Test-Path (Join-Path ([Environment]::GetFolderPath('Programs')) 'TokenCat.lnk')) 'it is in the Start menu'
   Check (Test-Path $apps) 'it is in the list of installed apps'
   Check ((Starts) -eq "`"$there`"") "it starts with Windows: $(Starts)"
