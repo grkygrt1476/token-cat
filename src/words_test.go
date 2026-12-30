@@ -79,7 +79,8 @@ func TestEnglish(t *testing.T) {
 	l := sample(now)
 	l.Pet, _ = readPet(catText)
 	l.New = "1.7"
-	l.Services = pick("codex", "claude", "gemini", "perplexity", "cursor", "own")
+	l.Services = pick("codex", "claude", "gemini", "perplexity", "cursor", "own", "actions")
+	l.Services[6].State, l.Services[6].At, l.Services[6].Plan, l.Services[6].Meters = "ok", now, "Free", []Meter{{"월간", 730, 38, now.Add(35 * time.Hour)}}
 	l.Services[0].State, l.Services[0].At, l.Services[0].Meters = "ok", now, []Meter{{"주간", 168, 68, now.Add(63 * time.Hour)}}
 	l.Services[1].State, l.Services[1].At, l.Services[1].Plan, l.Services[1].Meters = "ok", now.Add(-7*time.Minute), "Max", []Meter{{"5시간", 5, 58, now.Add(140 * time.Minute)}, {"주간", 168, 96, now.Add(20 * time.Hour)}}
 	l.Services[2].State, l.Services[2].Why = "error", "Antigravity CLI 업데이트 필요"
@@ -110,7 +111,7 @@ func TestEnglish(t *testing.T) {
 	c, _, box := drawCard(two, f, 1.75, .97, true, 0)
 	l.Pet.draw(c, box, 30)
 	see("e_card2", f, c)
-	for _, only := range []string{"", "claude", "perplexity", "cursor", "own", "gemini", "pc"} {
+	for _, only := range []string{"", "claude", "perplexity", "cursor", "own", "gemini", "actions", "pc"} {
 		f = &fakeText{}
 		c, _ = drawPanel(l, f, 1.75, only == "", only)
 		see("e_panel_"+only, f, c)

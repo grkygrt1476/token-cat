@@ -67,12 +67,15 @@ When a new version is out, your character tells you in a speech bubble. Update o
 | Codex (GPT) | Automatic (Codex CLI) or manual entry |
 | Gemini | Automatic (Antigravity CLI 1.5.22 or later) |
 | GitHub Copilot | Automatic (GitHub Copilot CLI) |
+| GitHub Actions usage | Automatic (GitHub CLI) |
 | Grok, new Cursor plans | Automatic (Grok Build) |
 | Perplexity, legacy Cursor plans, other services | Manual entry |
 
 Automatic connections need each service's official program. If it isn't installed, press **Connect** to install it. If you have the Claude or ChatGPT (Codex) desktop app, the program inside it is used; you may need to sign in once.
 
 Claude and Codex also work without installing anything. Press **No install** in the dashboard, copy the whole usage page, then press the paste button. These numbers do not refresh by themselves.
+
+GitHub Actions compares what your private repositories used with the monthly amount in your personal plan (Free, Pro). Public repositories are free and not counted. Reading usage needs the `user` permission for GitHub CLI; press **Connect** to approve it in your browser.
 
 > Grok uses an undocumented call and may stop working after a Grok update.
 

@@ -37,6 +37,8 @@ func program(key string) string {
 			p = "" // VS Code's stand-in, which only offers to install the real one
 		}
 		return firstFile(filepath.Join(local, "Microsoft", "WinGet", "Links", "copilot.exe"), newest(filepath.Join(local, "Microsoft", "WinGet", "Packages", "GitHub.Copilot_*", "copilot.exe")), p)
+	case "actions":
+		return firstFile(filepath.Join(os.Getenv("ProgramFiles"), "GitHub CLI", "gh.exe"), filepath.Join(local, "Programs", "GitHub CLI", "gh.exe"), filepath.Join(local, "Microsoft", "WinGet", "Links", "gh.exe"), onPath("gh"))
 	}
 	return ""
 }
@@ -97,6 +99,8 @@ func connectScript(key string, install bool) string {
 		"gemini": {"Gemini", "irm https://antigravity.google/cli/install.ps1 | iex", "$p=$env:LOCALAPPDATA+'\\agy\\bin\\agy.exe'", ""},
 		"copilot": {"GitHub Copilot", "winget install --id GitHub.Copilot -e --source winget",
 			"$p=(Get-ChildItem ($env:LOCALAPPDATA+'\\Microsoft\\WinGet\\Links\\copilot.exe'),($env:LOCALAPPDATA+'\\Microsoft\\WinGet\\Packages\\GitHub.Copilot_*\\copilot.exe') -ErrorAction SilentlyContinue | Select-Object -First 1).FullName", "login"},
+		"actions": {"GitHub", "winget install --id GitHub.cli -e --source winget",
+			"$p=@(($env:ProgramFiles+'\\GitHub CLI\\gh.exe'),($env:LOCALAPPDATA+'\\Programs\\GitHub CLI\\gh.exe'),($env:LOCALAPPDATA+'\\Microsoft\\WinGet\\Links\\gh.exe') | Where-Object { Test-Path $_ } | Select-Object -First 1", "auth refresh -h github.com -s user"},
 	}[key]
 	quote := func(s string) string { return "'" + strings.ReplaceAll(s, "'", "''") + "'" }
 	s := []string{"$Host.UI.RawUI.WindowTitle=" + quote(fmt.Sprintf(tr("%s 연결"), w.name)), "Write-Host " + quote(fmt.Sprintf(tr("%s 연결"), w.name))}
@@ -109,10 +113,16 @@ func connectScript(key string, install bool) string {
 	if key == "gemini" { // it has no sign-in command of its own: it asks when it is opened
 		tell, bare = "Antigravity가 열리면 Google 계정으로 로그인해 주세요. 로그인 후 입력창이 나타나면 이 창을 닫아 주세요.", "agy"
 	}
+	again := ""
+	if key == "actions" { // tokens meant for other programs would stand in the way; without a sign-in there is nothing to widen
+		tell, bare = "이 창에 표시된 코드를 브라우저에 입력하고 승인해 주세요.", "gh"
+		s = append(s, "$env:GH_TOKEN=$null", "$env:GITHUB_TOKEN=$null")
+		again = "; if($LASTEXITCODE -ne 0){& $p auth login -h github.com -p https -w -s user}"
+	}
 	s = append(s,
 		"if(-not $p -or -not (Test-Path $p)){$p="+quote(bare)+"}",
 		"Write-Host "+quote(tr(tell)),
-		"& $p "+w.login,
+		"& $p "+w.login+again,
 		"Write-Host ''", "Write-Host "+quote(tr("완료되었습니다. 이 창을 닫아도 됩니다.")), "Start-Sleep -Seconds 4")
 	return strings.Join(s, "; ")
 }

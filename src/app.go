@@ -254,7 +254,7 @@ func (a *app) refresh(keys ...string) {
 		}
 		a.lastRead = time.Now()
 	}
-	readers := map[string]func() ([]Meter, string, error){"claude": readClaude, "codex": readCodex, "grok": readGrok, "gemini": readGemini, "copilot": readCopilot}
+	readers := map[string]func() ([]Meter, string, error){"claude": readClaude, "codex": readCodex, "grok": readGrok, "gemini": readGemini, "copilot": readCopilot, "actions": readActions}
 	for _, key := range keys {
 		a.mu.Lock()
 		s := a.find(key)

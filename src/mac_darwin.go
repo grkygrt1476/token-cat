@@ -348,12 +348,12 @@ func (a *app) startup(on bool) {
 /* ---------- the services' own programs ---------- */
 
 func program(key string) string {
-	name := map[string]string{"gemini": "agy"}[key]
+	name := map[string]string{"gemini": "agy", "actions": "gh"}[key]
 	if name == "" {
 		name = key
 	}
 	switch key {
-	case "claude", "codex", "grok", "gemini", "copilot":
+	case "claude", "codex", "grok", "gemini", "copilot", "actions":
 	default:
 		return ""
 	}
@@ -385,14 +385,16 @@ func quiet(ctx context.Context, name string, args ...string) *exec.Cmd {
 // browser. When it ends, however it ends, it leaves a note.
 func connectScript(key string, install bool, note string) string {
 	type way struct{ name, get, find, login string }
+	quote := func(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'" }
 	w := map[string]way{
 		"claude":  {"Claude", "curl -fsSL https://claude.ai/install.sh | bash", home(".local", "bin", "claude"), "auth login"},
 		"codex":   {"Codex", "curl -fsSL https://chatgpt.com/codex/install.sh | CODEX_NON_INTERACTIVE=1 sh", home(".local", "bin", "codex"), "login"},
 		"grok":    {"Grok", "curl -fsSL https://x.ai/cli/install.sh | bash", home(".grok", "bin", "grok"), "login"},
 		"gemini":  {"Gemini", "curl -fsSL https://antigravity.google/cli/install.sh | bash", home(".local", "bin", "agy"), ""},
 		"copilot": {"GitHub Copilot", "curl -fsSL https://gh.io/copilot-install | bash", home(".local", "bin", "copilot"), "login"},
+		"actions": {"GitHub", `b=$(command -v brew || ls /opt/homebrew/bin/brew /usr/local/bin/brew 2>/dev/null | head -1)
+if [ -n "$b" ]; then "$b" install gh; else open https://cli.github.com; echo ` + quote(tr("열린 페이지에서 GitHub CLI를 설치한 뒤 다시 연결해 주세요.")) + `; exit; fi`, "/opt/homebrew/bin/gh", "auth refresh -h github.com -s user"},
 	}[key]
-	quote := func(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'" }
 	s := []string{"#!/bin/bash", "note=" + quote(note), `trap 'touch "$note"' EXIT`, "export PATH=" + quote(os.Getenv("PATH")) + `:"$HOME/.local/bin"`, "clear", "echo " + quote(fmt.Sprintf(tr("%s 연결"), w.name))}
 	p := program(key)
 	if install {
@@ -403,7 +405,13 @@ func connectScript(key string, install bool, note string) string {
 	if key == "gemini" { // it has no sign-in command of its own: it asks when it is opened
 		tell = "Antigravity가 열리면 Google 계정으로 로그인해 주세요. 로그인 후 입력창이 나타나면 이 창을 닫아 주세요."
 	}
-	s = append(s, "p="+quote(p), `[ -x "$p" ] || p=$(command -v `+filepath.Base(w.find)+")", "echo "+quote(tr(tell)), `"$p" `+w.login, "echo", "echo "+quote(tr("완료되었습니다. 이 창을 닫아도 됩니다.")))
+	login := `"$p" ` + w.login
+	if key == "actions" { // tokens meant for other programs would stand in the way; without a sign-in there is nothing to widen
+		tell = "이 창에 표시된 코드를 브라우저에 입력하고 승인해 주세요."
+		s = append(s, "unset GH_TOKEN GITHUB_TOKEN", `export PATH="$PATH:/usr/local/bin"`)
+		login += ` || "$p" auth login -h github.com -p https -w -s user`
+	}
+	s = append(s, "p="+quote(p), `[ -x "$p" ] || p=$(command -v `+filepath.Base(w.find)+")", "echo "+quote(tr(tell)), login, "echo", "echo "+quote(tr("완료되었습니다. 이 창을 닫아도 됩니다.")))
 	return strings.Join(s, "\n") + "\n"
 }
 
