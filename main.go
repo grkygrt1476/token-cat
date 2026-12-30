@@ -181,6 +181,9 @@ func loadSettings() (Settings, bool) {
 	b := soundOf(now, before)
 	if err == nil && soundOf(now) == nil {
 		logLine(fmt.Sprintf("설정 파일이 깨져 있음, 이전 것 사용=%v", b != nil))
+		if b != nil { // and it is whole again from here on
+			writeWhole(p, b)
+		}
 	}
 	return readSettings(b), err != nil && err2 != nil
 }

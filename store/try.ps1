@@ -67,15 +67,17 @@ try {
   Start-Sleep 1
 
   # the computer went off while the settings were written: the copy before is used. Off the taskbar, wide, see-through, in Korean
-  $keep = (Get-Content "$data\settings.json" -Raw -Encoding utf8 | ConvertFrom-Json -AsHashtable)
-  $keep.lang = 'ko'
-  foreach ($k in @($keep.bars.Keys)) { $b = $keep.bars[$k]; $b.float = $true; $b.placed = $true; $b.x = 60; $b.y = 60; $b.wide = 560; foreach ($h in 'gemini', 'perplexity', 'copilot') { $b.hidden[$h] = $false } }
-  $keep | ConvertTo-Json -Depth 9 | Set-Content "$data\settings.json.bak" -Encoding utf8NoBOM
+  $bar = @{ float = $true; placed = $true; x = 60; y = 60; at = -1; zoom = 1; vertical = $true; wide = 560; hidden = @{ grok = $true; cursor = $true; own = $true; gemini = $false; perplexity = $false; copilot = $false } }
+  @{ ver = 5; lang = 'ko'; fade = 0; bars = @{ [Windows.Forms.Screen]::PrimaryScreen.DeviceName = $bar } } | ConvertTo-Json -Depth 9 | Set-Content "$data\settings.json.bak" -Encoding utf8NoBOM
   Set-Content "$data\settings.json" '{"bars":{"half' -Encoding utf8NoBOM
   Start-Process $me
   if (-not (Said '설정 파일이 깨져 있음, 이전 것 사용=true' 15)) { $bad += 'broken settings were not noticed' }
   Start-Sleep 7
   Picture '4-window'
+  if (-not (Test-Json (Get-Content "$data\settings.json" -Raw) -ErrorAction SilentlyContinue)) { $bad += 'the settings are still broken' }
+  Start-Process $me
+  Start-Sleep 3
+  Picture '5-window-card'
 } finally {
   Get-Process TokenCat, newer -ErrorAction SilentlyContinue | Stop-Process -Force
   if (Test-Path $log) { Get-Content $log -Encoding utf8; Copy-Item $log out/log.txt }
