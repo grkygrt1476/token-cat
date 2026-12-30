@@ -1,0 +1,24 @@
+# Runs the very line from the README on a fresh Windows, against the published release.
+name: live install
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+permissions:
+  contents: read
+jobs:
+  install:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - name: the line from the README
+        shell: powershell
+        run: |
+          irm https://raw.githubusercontent.com/${{ github.repository }}/main/install.ps1 | iex
+          Start-Sleep 8
+          $exe = "$env:LOCALAPPDATA\Programs\TokenCat\TokenCat.exe"
+          $p = Get-Process TokenCat -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe }
+          if (-not $p) { throw 'it does not run' }
+          $entry = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\TokenCat'
+          Write-Host "installed $($entry.DisplayVersion), running since $($p[0].StartTime)"
+          Get-Content "$env:APPDATA\TokenCat\log.txt" -Encoding UTF8
