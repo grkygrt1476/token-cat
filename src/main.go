@@ -634,21 +634,16 @@ func (a *app) mainProc(h uintptr, m uint32, w, l uintptr) uintptr {
 		a.swapped(w == 1)
 		return 0
 	case msgOpen:
+		a.bringBack()
 		a.raise()
 		a.openPanel(a.here(), "")
 		return 0
 	case msgTray:
 		switch l & 0xFFFF {
 		case 0x202:
-			back := false
-			for _, s := range a.strips {
-				back = back || s.tucked
-				s.tucked = false
-			}
+			back := a.bringBack()
 			a.raise()
-			if back {
-				a.redraw()
-			} else {
+			if !back {
 				a.togglePanel(a.here(), "")
 			}
 		case 0x205:
@@ -686,6 +681,9 @@ func main() {
 			}
 			return
 		}
+	}
+	if len(os.Args) == 1 && settle() {
+		return
 	}
 	runtime.LockOSThread()
 	for i, w := range os.Args[1:] {
@@ -770,6 +768,8 @@ func main() {
 	if a.first {
 		a.save()
 		a.openPanel(a.here(), "")
+	} else if a.allOff() {
+		a.say("위젯이 숨겨져 있습니다", "트레이 아이콘을 클릭하면 다시 표시됩니다")
 	}
 	m := new(msg)
 	for int32(u("GetMessageW", uintptr(unsafe.Pointer(m)), 0, 0, 0)) > 0 {

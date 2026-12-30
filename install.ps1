@@ -19,7 +19,7 @@
   catch { Say "GitHub에서 릴리스를 찾을 수 없습니다: $_" "No release was found on GitHub: $_"; return }
   $file = $release.assets | Where-Object { $_.name -like '*.exe' } | Select-Object -First 1
   if (-not $file -or $file.digest -notmatch '^sha256:([0-9a-fA-F]{64})$') {
-    Say '이 버전에는 검증 가능한 설치 파일이 없습니다.' 'This release has no file that can be checked.'; return
+    Say '방금 공개된 버전이라 설치 파일을 준비하는 중입니다. 5분 뒤에 다시 실행해 주세요.' 'This version was only just published and its file is not there yet. Try again in five minutes.'; return
   }
   $sum = $Matches[1]
 

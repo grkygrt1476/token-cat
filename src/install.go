@@ -175,6 +175,7 @@ func install() error {
 			os.Remove(old)
 		}
 	}
+	again := hasAppsEntry()
 	size := 0
 	if st, err := os.Stat(to); err == nil {
 		size = int(st.Size() / 1024)
@@ -187,12 +188,47 @@ func install() error {
 	if err := makeLink(startMenuLink(), to); err != nil {
 		logLine("설치: " + err.Error()) // it works without
 	}
-	if startsWithWindows() != "" {
+	if !again || startsWithWindows() != "" { // on from the first installation; whoever turned it off since keeps it off
 		setStart(`"` + to + `"`)
 	}
 	logLine("설치 " + version)
 	// opened by Explorer, it runs as the person themselves even when the installation was started by an administrator
 	return exec.Command("explorer.exe", to).Start()
+}
+
+// fromBrowser says that a file came down with a browser: Windows marks those, and the folder for downloads holds the others.
+func fromBrowser(path string) bool {
+	if f, err := os.Open(path + ":Zone.Identifier"); err == nil {
+		f.Close()
+		return true
+	}
+	return samePath(filepath.Dir(path), home("Downloads"))
+}
+
+// settle is a double click on the downloaded file: it installs itself and says true, for the installed one goes on from there. When
+// this version or a later one is installed already, that one is opened.
+func settle() bool {
+	self, err := os.Executable()
+	if err != nil || fromStore() || samePath(self, installedExe()) || !fromBrowser(self) {
+		return false
+	}
+	if isFile(installedExe()) && hasAppsEntry() && !newer(version, installedVersion()) {
+		return exec.Command("explorer.exe", installedExe()).Start() == nil
+	}
+	if err := install(); err != nil { // it runs from where it is, as before
+		logLine("더블클릭 설치: " + err.Error())
+		return false
+	}
+	return true
+}
+
+func installedVersion() string {
+	var b [40]uint16
+	n := uint32(len(b) * 2)
+	if call(advapi32, "RegGetValueW", 0x80000001, wide(appsKey), wide("DisplayVersion"), 2, 0, uintptr(unsafe.Pointer(&b[0])), uintptr(unsafe.Pointer(&n))) != 0 {
+		return ""
+	}
+	return syscall.UTF16ToString(b[:])
 }
 
 func uninstall() error {

@@ -36,6 +36,10 @@ jobs:
           $env:CGO_ENABLED = '0'
           go -C src build -trimpath -ldflags "-H windowsgui -s -w -X main.repo=" -o "$PWD/front/TokenCat.exe" .
           ./tools/test/try-front.ps1 -Exe "$PWD/front/TokenCat.exe"
+      - name: the first time
+        if: always() && steps.code.outcome == 'success'
+        shell: pwsh
+        run: ./tools/test/try-first.ps1 -Exe "$PWD/front/TokenCat.exe"
       - name: install it (Windows PowerShell)
         if: always() && steps.code.outcome == 'success'
         shell: powershell

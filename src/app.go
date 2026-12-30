@@ -231,18 +231,50 @@ func (a *app) find(key string) *Service {
 	return nil
 }
 
-// wanted says whether any strip shows it; call it with the lock held.
+// wanted says whether any strip shows it, or with all of them hidden, whether any would; call it with the lock held.
 func (a *app) wanted(key string) bool {
-	some := false
+	some, would := false, len(a.strips) == 0
 	for _, s := range a.strips {
-		if s.set.Off {
+		if would = would || !s.set.Hidden[key]; s.set.Off {
 			continue
 		}
 		if some = true; !s.set.Hidden[key] {
 			return true
 		}
 	}
-	return !some
+	return !some && would
+}
+
+// allOff says that the widget is hidden on every monitor there is.
+func (a *app) allOff() bool {
+	for _, s := range a.strips {
+		if s.present && !s.set.Off {
+			return false
+		}
+	}
+	return true
+}
+
+// bringBack shows what was put away: strips in the tray, and with the widget hidden everywhere, the main monitor's. It says whether
+// there was anything.
+func (a *app) bringBack() bool {
+	back := false
+	var home *strip
+	for _, s := range a.strips {
+		back = back || s.tucked
+		s.tucked = false
+		if s.present && (home == nil || s.primary) {
+			home = s
+		}
+	}
+	if home != nil && a.allOff() {
+		a.turn(home, false)
+		return true
+	}
+	if back {
+		a.redraw()
+	}
+	return back
 }
 
 // refresh reads the given services, or all of them, each on a thread of its own.
@@ -1093,7 +1125,7 @@ func (a *app) turn(s *strip, off bool) {
 	if !off {
 		a.refresh()
 	} else if left == 0 {
-		ask(appName(), "모든 모니터에서 위젯을 숨겼습니다.\n트레이 아이콘을 우클릭해 다시 표시할 수 있습니다.", 0x40)
+		ask(appName(), "모든 모니터에서 위젯을 숨겼습니다.\n트레이 아이콘을 클릭하면 다시 표시됩니다.", 0x40)
 	}
 }
 
