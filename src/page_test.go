@@ -102,11 +102,24 @@ func TestNoInstall(t *testing.T) {
 	if s.Hand {
 		t.Fatal("automatic to begin with")
 	}
-	a.keep("claude", func(k *Kept) { k.Hand = true })
+	keep := func(change func(*Kept)) { // as the app does, but there is no window here to draw anew
+		k := a.set.Kept["claude"]
+		if k == nil {
+			k = &Kept{}
+			a.set.Kept["claude"] = k
+		}
+		change(k)
+		a.wear()
+		a.save()
+	}
+	keep(func(k *Kept) { k.Hand = true })
 	if !s.Hand || s.State != "hand" || a.find("codex").Hand {
 		t.Errorf("%+v", s)
 	}
-	a.press(nil, "set:claude:1:40")
+	keep(func(k *Kept) {
+		k.blank("claude")
+		k.Meters[1].Used, k.At = 40, time.Now()
+	})
 	a.refresh("claude")
 	if a.busy["claude"] || s.State != "ok" || len(s.Meters) != 2 || s.Meters[1].Used != 40 {
 		t.Errorf("%+v", s)
