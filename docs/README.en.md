@@ -16,7 +16,7 @@
 - **AI usage monitoring**: shows limits and reset times for Claude, Codex (GPT), Gemini, GitHub Copilot and Grok automatically.
 - **Trend alerts**: the cat tells you in a speech bubble at 80% and 95%, or when a limit is likely to run out before it resets.
 - **Account and plan**: shown under each ring, and covered with one click.
-- **System monitoring**: CPU, RAM and GPU usage alongside. (On Windows, NVIDIA GPUs only)
+- **System monitoring**: CPU, RAM and GPU usage alongside. NVIDIA, AMD, Intel and Apple silicon graphics are supported.
 - **Taskbar, menu bar or window**: it lives in the taskbar on Windows and in the menu bar on the Mac, and detaches as a window.
 - **Custom characters**: replace the default cat with pixel art made by your AI. It speaks up now and then; add your own lines or turn it off.
 - **Multiple monitors, light and dark mode, Korean and English**.

@@ -93,13 +93,18 @@ func (a *app) readComputer() {
 	}
 }
 
-// watchGPU listens to NVIDIA's own tool where there is one; without it the GPU is left out.
+// watchGPU listens to NVIDIA's own tool where there is one, which knows the heat and the memory too; otherwise to Windows' own counters.
 func (a *app) watchGPU() {
+	a.watchNvidia()
+	a.watchCounters()
+}
+
+func (a *app) watchNvidia() {
 	p := firstFile(filepath.Join(os.Getenv("SystemRoot"), "System32", "nvidia-smi.exe"), onPath("nvidia-smi"))
 	if p == "" {
 		return
 	}
-	for try := 0; try < 5; try++ {
+	for try := 0; try < 3; try++ {
 		c := quiet(context.Background(), p, "--query-gpu=utilization.gpu,temperature.gpu,memory.used,memory.total", "--format=csv,noheader,nounits", "-lms", "2000")
 		out, err := c.StdoutPipe()
 		if err != nil || c.Start() != nil {
