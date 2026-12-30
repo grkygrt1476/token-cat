@@ -24,6 +24,9 @@ jobs:
         run: |
           $bad = @()
           winget settings --enable LocalManifestFiles
+          # From files on the disk winget marks the installer as "from the internet", and Windows asks about it. From the catalog it marks it
+          # as trusted. On this throwaway machine that is how it is treated, for this one step.
+          $env:SEE_MASK_NOZONECHECKS = '1'
           $w = Start-Process winget -ArgumentList 'install', '--manifest', $env:DIR, '--silent', '--accept-package-agreements', '--accept-source-agreements', '--disable-interactivity' -PassThru -NoNewWindow
           $null = $w.Handle
           if (-not $w.WaitForExit(90000)) { # what is it waiting for?
