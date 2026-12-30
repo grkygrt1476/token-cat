@@ -55,7 +55,8 @@ type strip struct {
 	box            Box        // the animal's place in it
 	words          [2]*Canvas // what it says beside itself in the small window, when there is something
 	down, dragging bool
-	sizing         int // pulled wider: 1 at its right edge, -1 at its left
+	sizing         int       // pulled wider: 1 at its right edge, -1 at its left
+	raisedAt       time.Time // when it was last brought back to the front
 	tip            string
 	from           point
 	origin         rect
@@ -125,7 +126,7 @@ type app struct {
 }
 
 // version can be set when building: -ldflags "-X main.version=1.6"
-var version = "1.8"
+var version = "1.9"
 
 var a = &app{busy: map[string]bool{}, asked: map[string]time.Time{}, hist: map[string][]Point{}}
 
@@ -452,7 +453,7 @@ var helpers runningList
 
 // look gathers what a strip shows; without a strip, everything there is.
 func (a *app) look(s *strip) Look {
-	l := Look{Now: time.Now(), Light: a.light, Turn: a.step6, Marks: map[string]int{}, Hours: map[string]map[int]float64{}, Pet: a.pet, Float: s != nil && s.set.Float, NoWho: a.set.NoWho}
+	l := Look{Now: time.Now(), Light: a.light, Turn: a.step6, Marks: map[string]int{}, Hours: map[string]map[int]float64{}, Pet: a.pet, Float: s != nil && s.set.Float, NoWho: a.set.NoWho, Loose: s != nil && s.set.Loose}
 	if l.Now.Before(a.wordTill) {
 		l.Say = a.word
 	}
@@ -883,6 +884,12 @@ func (a *app) press(s *strip, do string) {
 		if s != nil && s.set.Strip { // no bar to say it in
 			a.say(a.word, "마우스를 올리면 불투명하게 표시됩니다")
 		}
+	case do == "pin" && s != nil:
+		if s.set.Loose = !s.set.Loose; s.set.Loose {
+			front(s.win) // it is the active window now, so that a press on another one covers it
+		}
+		a.save()
+		a.redraw()
 	case do == "menu":
 		a.menu(s)
 	case strings.HasPrefix(do, "s:"):
@@ -1179,6 +1186,9 @@ func (a *app) menu(s *strip) {
 				add(form, 70+i, w, s.set.Look == i)
 			}
 		} else if s.set.Float {
+			if !onMac { // there it always is
+				add(pos, 46, "맨 앞에 고정", !s.set.Loose)
+			}
 			size := under(pos, "크기")
 			for i, z := range []float64{1, 1.25, 1.5} {
 				add(size, 40+i, fmt.Sprintf("%.0f%%", z*100), s.set.Zoom == z)
@@ -1275,6 +1285,8 @@ func (a *app) menu(s *strip) {
 		s.set.Look = id - 70
 		a.save()
 		a.redraw()
+	case id == 46 && here:
+		a.press(s, "pin")
 	case id == 47 && here:
 		s.set.Wide = 0
 		a.save()

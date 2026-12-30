@@ -90,6 +90,11 @@ func tipOf(l Look, do string) string {
 		return "라이트/다크 모드 전환"
 	case "fade":
 		return "투명도"
+	case "pin":
+		if l.Loose {
+			return "맨 앞에 고정"
+		}
+		return "맨 앞 고정 해제"
 	case "menu":
 		return "설정"
 	case "pc?":
