@@ -1,3 +1,4 @@
+#pragma once
 #include <stdint.h>
 
 // All places are in half points, counted from the upper left corner of the main screen, so that a picture's dot is one step.

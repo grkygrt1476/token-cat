@@ -1,5 +1,6 @@
 #import <Cocoa/Cocoa.h>
 #import <CoreText/CoreText.h>
+#import <QuartzCore/QuartzCore.h>
 #import <IOKit/IOKitLib.h>
 #include <mach/mach.h>
 #include <sys/sysctl.h>
