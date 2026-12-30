@@ -28,6 +28,7 @@ void tcMenuItem(uintptr_t menu, int id, const char *text, int on);
 void tcMenuLine(uintptr_t menu);
 uintptr_t tcMenuUnder(uintptr_t menu, const char *text);
 int tcMenuPick(uintptr_t menu);
+void tcMenuEnd(void);
 
 int tcAsk(const char *title, const char *text, const char *yes, const char *no);
 char *tcForm(const char *title, const char *yes, const char *no, const char *label1, const char *label2, const char *start1, const char *start2);

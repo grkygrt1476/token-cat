@@ -84,6 +84,8 @@ func addUnder(m uintptr, text string) uintptr {
 	return uintptr(C.tcMenuUnder(C.uintptr_t(m), t))
 }
 
+func endMenu() { C.tcMenuEnd() } // for the checks on GitHub
+
 func (a *app) pick(m uintptr) int { return int(C.tcMenuPick(C.uintptr_t(m))) }
 
 // ask shows a message; with a question in it 6 is yes, as on Windows.

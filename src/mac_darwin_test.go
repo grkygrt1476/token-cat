@@ -15,7 +15,7 @@ func TestConnectScripts(t *testing.T) {
 			if out, err := c.CombinedOutput(); err != nil {
 				t.Errorf("%s: %v %s\n%s", key, err, out, s)
 			}
-			if strings.Contains(s, "curl") != install {
+			if strings.Contains(s, "curl -fsSL") != install {
 				t.Error(key, install, s)
 			}
 		}

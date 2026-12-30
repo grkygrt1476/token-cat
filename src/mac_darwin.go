@@ -390,7 +390,7 @@ func connectScript(key string, install bool, note string) string {
 		"copilot": {"GitHub Copilot", "curl -fsSL https://gh.io/copilot-install | bash", home(".local", "bin", "copilot"), "login"},
 	}[key]
 	quote := func(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'" }
-	s := []string{"#!/bin/bash", "trap 'touch " + strings.ReplaceAll(quote(note), "'", `"`) + "' EXIT", "export PATH=" + quote(os.Getenv("PATH")) + `:"$HOME/.local/bin"`, "clear", "echo " + quote(fmt.Sprintf(tr("%s 연결"), w.name))}
+	s := []string{"#!/bin/bash", "note=" + quote(note), `trap 'touch "$note"' EXIT`, "export PATH=" + quote(os.Getenv("PATH")) + `:"$HOME/.local/bin"`, "clear", "echo " + quote(fmt.Sprintf(tr("%s 연결"), w.name))}
 	p := program(key)
 	if install {
 		s = append(s, "echo "+quote(tr("공식 프로그램을 설치하는 중입니다. 1~2분 정도 걸릴 수 있습니다.")), w.get)
