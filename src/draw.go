@@ -237,12 +237,13 @@ type stripPlan struct {
 	gauges int
 	fresh  bool // has the NEW sign
 	pet    bool // has room for the little animal
+	tells  bool // the animal says that there is an update, in place of the NEW sign
 }
 
 // extra is what a strip may carry besides rings and readings.
 type extra struct{ fresh, pet bool }
 
-const newH, newW, petH, petW = 12.0, 27.0, 21.0, 38.0
+const newH, newW, petH, petW, tellH = 12.0, 27.0, 21.0, 38.0, 14.0
 
 func planStrip(flat bool, u, thick, room float64, rings, gauges, force int, ex extra) stripPlan {
 	n, top := float64(rings), math.Min((thick/u-8)/38, 1.6) // a ring may not be wider than the taskbar
@@ -251,8 +252,14 @@ func planStrip(flat bool, u, thick, room float64, rings, gauges, force int, ex e
 	try := func(look, gauges int, k float64) float64 {
 		g, h, sign := float64(gauges), 0.0, 0.0
 		if ex.fresh && (look == lookRings || look == lookRows) {
-			if sign = newH; flat {
+			switch {
+			case pet && look == lookRings && flat: // said above the animal, where there is room anyway
+			case pet && look == lookRings:
+				sign = tellH
+			case flat:
 				sign = newW
+			default:
+				sign = newH
 			}
 		}
 		if flat {
@@ -288,7 +295,9 @@ func planStrip(flat bool, u, thick, room float64, rings, gauges, force int, ex e
 	}
 	set := func(look, gauges int, k float64) stripPlan {
 		pl.look, pl.gauges, pl.k, pl.long = look, gauges, k, try(look, gauges, k)
-		pl.pet, pl.fresh = pet && look == lookRings, ex.fresh && (look == lookRings || look == lookRows)
+		pl.pet = pet && look == lookRings
+		pl.tells = pl.pet && ex.fresh
+		pl.fresh = !pl.tells && ex.fresh && (look == lookRings || look == lookRows)
 		return pl
 	}
 	switch force { // chosen by the person: that look, at its full size, wherever it stands
@@ -409,6 +418,44 @@ func again(p pen, l Look, cx, cy float64) {
 	p.line(cx+3.9*u, cy-1.7*u, cx+1.2*u, cy-1.7*u, 1.5*u, ink, a)
 }
 
+// plus draws the sign that adds something to what is shown.
+func plus(p pen, l Look, cx, cy float64) {
+	u := p.k
+	p.line(cx-4*u, cy, cx+4*u, cy, 1.5*u, l.ink(), .82)
+	p.line(cx, cy-4*u, cx, cy+4*u, 1.5*u, l.ink(), .82)
+}
+
+// stripSigns draws the strip's three small buttons: add, refresh, take off. In a row at the top, or above each other at the left end.
+func stripSigns(p pen, l Look, flat, card bool, sign, w, h float64) []Spot {
+	u := p.k
+	draw := []func(p pen, x, y float64){
+		func(p pen, x, y float64) { plus(p, l, x, y) },
+		func(p pen, x, y float64) { again(p, l, x, y) },
+		func(p pen, x, y float64) { takeOff(p, l, x, y, card) },
+	}
+	var spots []Spot
+	for i, do := range []string{"add", "refresh", "takeoff"} {
+		n := float64(i)
+		x, y := w/2+(n-1)*math.Min(15*u, w*.31), sign+(4+headH/2-1)*u
+		spot := Spot{n * w / 3, sign, w / 3, (headH + 2) * u, do}
+		if flat {
+			x, y = sign+(4+sideW/2-1)*u, h/2+(n-1)*math.Min(14.5*u, h*.31)
+			spot = Spot{sign, n * h / 3, (sideW + 2) * u, h / 3, do}
+		}
+		p.sign(func(p pen) { draw[i](p, x, y) })
+		spots = append(spots, spot)
+	}
+	return spots
+}
+
+// closing is the small round button that puts away what it stands on; it only shows under the pointer.
+func closing(p pen, l Look, cx, cy float64) {
+	u := p.k
+	p.c.box(cx-5.5*u, cy-5.5*u, 11*u, 11*u, 5.5*u, mix(l.ink(), l.card(), .25), 1)
+	p.line(cx-2*u, cy-2*u, cx+2*u, cy+2*u, 1.4*u, l.card(), 1)
+	p.line(cx-2*u, cy+2*u, cx+2*u, cy-2*u, 1.4*u, l.card(), 1)
+}
+
 // newSign is the small mark of a new version.
 func newSign(p pen, x, y, w, h float64) {
 	p.c.box(x, y, w, h, h*.33, green, 1)
@@ -503,11 +550,11 @@ func drawStrip(l Look, pl stripPlan, t Texter, card, hover bool, seat float64) (
 		ground.box(0, 0, w, h, 10*pl.u, l.card(), math.Max(.02, seat))
 		ground.edge(0, 0, w, h, 10*pl.u, math.Max(1, pl.u), l.ink(), .16*seat)
 		words := newCanvas(ground.W, ground.H)
-		top, spots, box := stripOn(l, pl, twice{t, words}, card, func(*Canvas) {})
+		top, spots, box := stripOn(l, pl, twice{t, words}, card, hover, func(*Canvas) {})
 		glass(ground, top, words, l.card(), seat, pl.u)
 		return ground, spots, box
 	}
-	c, spots, pet := stripOn(l, pl, t, card, func(c *Canvas) {
+	c, spots, pet := stripOn(l, pl, t, card, hover, func(c *Canvas) {
 		w, h, u := float64(c.W), float64(c.H), pl.u
 		switch {
 		case card:
@@ -522,7 +569,7 @@ func drawStrip(l Look, pl stripPlan, t Texter, card, hover bool, seat float64) (
 	return c, spots, pet
 }
 
-func stripOn(l Look, pl stripPlan, t Texter, card bool, ground func(*Canvas)) (*Canvas, []Spot, Box) {
+func stripOn(l Look, pl stripPlan, t Texter, card, hover bool, ground func(*Canvas)) (*Canvas, []Spot, Box) {
 	w, h := pl.thick, pl.long
 	if pl.flat {
 		w, h = pl.long, pl.thick
@@ -568,14 +615,10 @@ func stripOn(l Look, pl stripPlan, t Texter, card bool, ground func(*Canvas)) (*
 			y = (h - step*float64(len(l.Services)) + 1.5*u) / 2
 		}
 		if pl.look == lookRows && pl.flat {
-			p.sign(func(p pen) { takeOff(p, l, sign+(4+sideW/2-1)*u, h/2-8*u, card) })
-			p.sign(func(p pen) { again(p, l, sign+(4+sideW/2-1)*u, h/2+8*u) })
-			spots = append(spots, Spot{sign, 0, (sideW + 2) * u, h / 2, "takeoff"}, Spot{sign, h / 2, (sideW + 2) * u, h / 2, "refresh"})
+			spots = append(spots, stripSigns(p, l, true, card, sign, w, h)...)
 			x, rw = x+sign+(sideW+1)*u, rw-sign-(sideW+1)*u
 		} else if pl.look == lookRows {
-			p.sign(func(p pen) { again(p, l, w/2-9*u, sign+(3+headH/2-1)*u) })
-			p.sign(func(p pen) { takeOff(p, l, w/2+9*u, sign+(3+headH/2-1)*u, card) })
-			spots = append(spots, Spot{0, sign, w / 2, (headH + 2) * u, "refresh"}, Spot{w / 2, sign, w / 2, (headH + 2) * u, "takeoff"})
+			spots = append(spots, stripSigns(p, l, false, card, sign-u, w, h)...)
 			y = sign + (3.5+headH)*u
 		}
 		for _, s := range l.Services {
@@ -586,15 +629,19 @@ func stripOn(l Look, pl stripPlan, t Texter, card bool, ground func(*Canvas)) (*
 		return c, spots, pet
 	}
 	if pl.flat {
-		p.sign(func(p pen) { takeOff(p, l, sign+(4+sideW/2-1)*u, h/2-8*u, card) })
-		p.sign(func(p pen) { again(p, l, sign+(4+sideW/2-1)*u, h/2+8*u) })
-		spots = append(spots, Spot{sign, 0, (sideW + 2) * u, h / 2, "takeoff"}, Spot{sign, h / 2, (sideW + 2) * u, h / 2, "refresh"})
+		spots = append(spots, stripSigns(p, l, true, card, sign, w, h)...)
 		x, end := sign+(4+sideW)*u, w
 		if pl.pet { // it lives at the far end
 			end = w - (petW+5)*k*u
-			high := math.Min(petH*k*u, h-6*u)
-			pet = Box{int(end + 2*k*u), int(h/2 - high/2), int((petW - 1) * k * u), int(high)}
-			spots = append(spots, Spot{end, 0, w - end, h, "pet"})
+			high, do := math.Min(petH*k*u, h-6*u), "pet"
+			top := h/2 - high/2
+			if pl.tells {
+				high, do = math.Min(high, h-(tellH+4)*u), "ver"
+				top = h - high - 2*u
+				tell(p, l, end+2*k*u, top-(tellH-.5)*u, (petW-1)*k*u, 0)
+			}
+			pet = Box{int(end + 2*k*u), int(top), int((petW - 1) * k * u), int(high)}
+			spots = append(spots, Spot{end, 0, w - end, h, do})
 		}
 		for _, s := range l.Services {
 			ring(p, l, s, x+dia/2, h/2, dia)
@@ -616,12 +663,14 @@ func stripOn(l Look, pl stripPlan, t Texter, card bool, ground func(*Canvas)) (*
 				gauge(p, l, g, x, y, end-x-4*u, gh)
 				y += gh + 1.5*k*u
 			}
+			if hover {
+				closing(p, l, x-6*k*u, 7*u)
+				spots = append([]Spot{{x - 6*k*u - 8*u, 0, 16 * u, 15 * u, "pc-"}}, spots...)
+			}
 		}
 		return c, spots, pet
 	}
-	p.sign(func(p pen) { again(p, l, w/2-9*u, sign+(4+headH/2-1)*u) })
-	p.sign(func(p pen) { takeOff(p, l, w/2+9*u, sign+(4+headH/2-1)*u, card) })
-	spots = append(spots, Spot{0, sign, w / 2, (headH + 3) * u, "refresh"}, Spot{w / 2, sign, w / 2, (headH + 3) * u, "takeoff"})
+	spots = append(spots, stripSigns(p, l, false, card, sign, w, h)...)
 	y := sign + (4+headH)*u
 	for _, s := range l.Services {
 		ring(p, l, s, w/2, y+dia/2, dia)
@@ -634,6 +683,10 @@ func stripOn(l Look, pl stripPlan, t Texter, card bool, ground func(*Canvas)) (*
 	if pl.gauges > 0 {
 		y += 1 * k * u
 		c.box(w*.26, y, w*.48, math.Max(1, u), 0, l.ink(), .22)
+		if hover {
+			closing(p, l, w-7*u, y-1.5*u)
+			spots = append([]Spot{{w - 16*u, y - 9*u, 16 * u, 15 * u, "pc-"}}, spots...)
+		}
 		y += 3.5 * k * u
 		spots = append(spots, Spot{0, y, w, 16 * k * u * float64(pl.gauges), "pc"})
 		for _, g := range l.Gauges[:pl.gauges] {
@@ -642,8 +695,14 @@ func stripOn(l Look, pl stripPlan, t Texter, card bool, ground func(*Canvas)) (*
 		}
 	}
 	if pl.pet {
+		do, top := "pet", y
+		if pl.tells {
+			do = "ver"
+			tell(p, l, 2*u, y+u, w-4*u, 0)
+			y += tellH * u
+		}
 		pet = Box{int(3 * u), int(y + 2*k*u), int(w - 6*u), int(petH * k * u)}
-		spots = append(spots, Spot{0, y, w, h - y, "pet"})
+		spots = append(spots, Spot{0, top, w, h - top, do})
 	}
 	return c, spots, pet
 }

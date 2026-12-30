@@ -283,7 +283,7 @@ func runVisible(file, params, dir string) error {
 	r := shellRun{Mask: 0x40 | 0x100, Verb: wide("open"), File: wide(file), Params: wide(params), Dir: wide(dir), Show: 1}
 	r.Size = uint32(unsafe.Sizeof(r))
 	if call(shell32, "ShellExecuteExW", uintptr(unsafe.Pointer(&r))) == 0 || r.Process == 0 {
-		return errors.New("창을 열지 못했습니다")
+		return errors.New("창을 열 수 없습니다")
 	}
 	call(kernel32, "WaitForSingleObject", r.Process, 0xFFFFFFFF)
 	call(kernel32, "CloseHandle", r.Process)

@@ -44,9 +44,9 @@ func newServices() []*Service {
 		{Key: "gemini", Name: "Gemini", Color: rgb{0x38, 0xB2, 0xE8}, Page: "https://antigravity.google/docs/cli/commands/usage", Tool: "Antigravity CLI", Site: "antigravity.google"},
 		{Key: "copilot", Name: "Copilot", Color: rgb{0x5F, 0xBF, 0x6A}, Page: "https://github.com/settings/copilot", Tool: "GitHub Copilot CLI", Site: "winget (GitHub)"},
 		{Key: "perplexity", Name: "Pplx", Full: "Perplexity", Color: rgb{0x1F, 0xB2, 0xA6}, Page: "https://www.perplexity.ai/settings/account", Hand: true},
-		{Key: "grok", Name: "Grok", Color: rgb{0xA7, 0x8B, 0xFA}, Page: "https://grok.com/dashboard/usage", Tool: "Grok Build", Site: "x.ai", Hint: "새 Cursor(Grok Build) 요금제도 이 한도를 같이 씁니다"},
-		{Key: "cursor", Name: "Cursor", Color: rgb{0x8F, 0x9B, 0xAD}, Page: "https://cursor.com/dashboard/spending", Hand: true, Hint: "예전 Cursor 요금제용 · 새 요금제는 Grok과 한 통"},
-		{Key: "own", Name: "직접", Full: "직접 추가", Color: rgb{0xEC, 0x6A, 0xA0}, Hand: true},
+		{Key: "grok", Name: "Grok", Color: rgb{0xA7, 0x8B, 0xFA}, Page: "https://grok.com/dashboard/usage", Tool: "Grok Build", Site: "x.ai", Hint: "새 Cursor(Grok Build) 요금제와 한도를 공유합니다"},
+		{Key: "cursor", Name: "Cursor", Color: rgb{0x8F, 0x9B, 0xAD}, Page: "https://cursor.com/dashboard/spending", Hand: true, Hint: "기존 Cursor 요금제용 · 새 요금제는 Grok 한도 공유"},
+		{Key: "own", Name: "기타", Full: "직접 추가", Color: rgb{0xEC, 0x6A, 0xA0}, Hand: true},
 	}
 }
 
@@ -165,19 +165,19 @@ func until(t, now time.Time) string {
 	case d < time.Minute:
 		return tr("곧")
 	case d < time.Hour:
-		return fmt.Sprintf(tr("%d분 뒤"), int(d.Minutes()))
+		return fmt.Sprintf(tr("%d분 후"), int(d.Minutes()))
 	case d < 48*time.Hour:
-		return fmt.Sprintf(tr("%d시간 뒤"), int(d.Hours()))
+		return fmt.Sprintf(tr("%d시간 후"), int(d.Hours()))
 	}
-	return fmt.Sprintf(tr("%d일 뒤"), int(d.Hours()/24))
+	return fmt.Sprintf(tr("%d일 후"), int(d.Hours()/24))
 }
 
 func (m Meter) resetLine(now time.Time) string {
 	if m.Reset.IsZero() {
-		return tr("리셋 시각 모름")
+		return tr("리셋 시간 정보 없음")
 	}
 	if !m.Reset.After(now) {
-		return tr("리셋됨 · 새로 읽는 중")
+		return tr("리셋됨 · 새로고침 중")
 	}
 	return fmt.Sprintf(tr("%s 리셋 · %s"), until(m.Reset, now), dayClock(m.Reset, now))
 }
@@ -204,14 +204,14 @@ func alertsOf(list []*Service, hidden map[string]bool, now time.Time) []Alert {
 			who, when := whose(s, m.Label), until(m.Reset, now)
 			switch {
 			case m.Used >= 100:
-				out = append(out, Alert{base + ":out", who, fmt.Sprintf(tr("다 썼습니다 · %s"), m.resetLine(now)), fmt.Sprintf(tr("다 씀 · %s 리셋"), when), s.Key, true})
+				out = append(out, Alert{base + ":out", who, fmt.Sprintf(tr("한도 소진 · %s"), m.resetLine(now)), fmt.Sprintf(tr("소진 · %s 리셋"), when), s.Key, true})
 			case m.Used >= 95:
-				out = append(out, Alert{base + ":95", who, fmt.Sprintf(tr("%.0f%% 썼습니다 · %s"), m.Used, m.resetLine(now)), fmt.Sprintf(tr("%.0f%% · %s 리셋"), m.Used, when), s.Key, true})
+				out = append(out, Alert{base + ":95", who, fmt.Sprintf(tr("%.0f%% 사용 · %s"), m.Used, m.resetLine(now)), fmt.Sprintf(tr("%.0f%% · %s 리셋"), m.Used, when), s.Key, true})
 			case m.Used >= 80:
-				out = append(out, Alert{base + ":80", who, fmt.Sprintf(tr("%.0f%% 썼습니다 · %s"), m.Used, m.resetLine(now)), fmt.Sprintf(tr("%.0f%% · %s 리셋"), m.Used, when), s.Key, false})
+				out = append(out, Alert{base + ":80", who, fmt.Sprintf(tr("%.0f%% 사용 · %s"), m.Used, m.resetLine(now)), fmt.Sprintf(tr("%.0f%% · %s 리셋"), m.Used, when), s.Key, false})
 			default:
 				if t, ok := m.runsOut(now); ok {
-					out = append(out, Alert{base + ":pace", who, fmt.Sprintf(tr("이 속도면 %s쯤 다 씁니다"), dayClock(t, now)), fmt.Sprintf(tr("%s 소진"), shortDay(t.Round(time.Hour), now)), s.Key, false})
+					out = append(out, Alert{base + ":pace", who, fmt.Sprintf(tr("현재 속도면 %s쯤 소진 예상"), dayClock(t, now)), fmt.Sprintf(tr("%s 소진 예상"), shortDay(t.Round(time.Hour), now)), s.Key, false})
 				}
 			}
 		}

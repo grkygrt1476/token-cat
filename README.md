@@ -1,60 +1,91 @@
 <p align="center"><img src="docs/icon.png" width="96" alt="TokenCat"></p>
 <h1 align="center">토큰캣 · TokenCat</h1>
-<p align="center">작업 표시줄에서 AI 구독 한도를 지켜보는 고양이<br><b>한국어</b> · <a href="docs/README.en.md">English</a></p>
+<p align="center">Windows 작업 표시줄에서 AI 구독 사용량을 한눈에 확인하는 위젯</p>
+<p align="center"><b>한국어</b> · <a href="docs/README.en.md">English</a></p>
+<p align="center">
+<a href="https://github.com/grkygrt1476/token-cat/releases/latest"><img src="https://img.shields.io/github/v/release/grkygrt1476/token-cat?label=release" alt="Release"></a>
+<img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4" alt="Windows 10 | 11">
+<a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT License"></a>
+</p>
+
+![토큰캣 미리보기](docs/preview.png)
+
+## 주요 기능
+
+- **AI 사용량 모니터링**: Claude, Codex(GPT), Gemini, GitHub Copilot, Grok의 한도와 리셋 시간을 자동으로 표시합니다.
+- **한도 알림**: 사용량이 80%, 95%에 도달하거나 리셋 전에 소진될 것으로 예상되면 알려 줍니다.
+- **시스템 모니터링**: CPU, RAM, GPU(NVIDIA) 사용률을 함께 표시합니다.
+- **작업 표시줄 고정 / 창 모드**: 작업 표시줄에 고정하거나 창으로 분리해 사용할 수 있습니다.
+- **캐릭터 커스터마이징**: 기본 고양이 대신 AI로 만든 픽셀 아트 캐릭터를 적용할 수 있습니다.
+- **다중 모니터, 라이트/다크 모드, 한국어/영어**를 지원합니다.
 
 ## 설치
 
-시작 메뉴에서 **PowerShell**을 열고, 아래를 복사해서 붙여넣고 Enter.
+PowerShell에서 아래 명령어를 실행하세요. Windows 10, 11을 지원합니다.
 
 ```powershell
 irm https://raw.githubusercontent.com/grkygrt1476/token-cat/main/install.ps1 | iex
 ```
 
-끝입니다. 작업 표시줄에 고양이가 나타납니다. 윈도우 10, 11에서 됩니다.
+제거는 Windows 설정의 **설치된 앱**에서 할 수 있습니다.
 
-![미리보기](docs/preview.png)
+## 사용법
 
-## 쓰는 법
-
-- **링을 누르면** 자세한 한도가 나옵니다. 처음에는 여기서 [연결]을 누르세요.
-- **오른쪽 클릭**하면 볼 AI 고르기, 위치, 모양, 언어를 바꿀 수 있습니다.
-- **끌어내면** 작은 창이 됩니다. 양옆을 끌어 넓힙니다.
-- **고양이를 누르면** GPT나 Claude에게 받은 내 도트 그림으로 바꿀 수 있습니다.
-- 새 버전이 나오면 작은 **NEW**가 뜹니다. 지울 때는 윈도우 설정의 [설치된 앱]에서 제거합니다.
-
-| 자동으로 읽음 | 복사해서 넣음 |
+| 동작 | 기능 |
 |---|---|
-| Claude, Codex(GPT), Gemini, GitHub Copilot, Grok | Perplexity, 예전 Cursor 요금제, 직접 추가 |
+| 링 클릭 | 상세 사용량 확인, 계정 연결 |
+| **+** 버튼 | 서비스 추가 및 제거 |
+| 우클릭 | 설정 (표시 항목, 레이아웃, 보기 방식, 언어 등) |
+| 드래그 | 위치 이동, 창으로 분리 |
+| CPU·RAM에 마우스를 올린 뒤 **×** 클릭 | 시스템 정보 숨기기 |
+| 캐릭터 클릭 | 캐릭터 변경 |
+
+새 버전이 출시되면 캐릭터가 말풍선으로 알려 줍니다. 버전 기록에서 업데이트하거나 이전 버전으로 복원할 수 있습니다.
+
+## 지원 서비스
+
+| 서비스 | 연동 방식 |
+|---|---|
+| Claude | 자동 (Claude Code) |
+| Codex (GPT) | 자동 (Codex CLI) |
+| Gemini | 자동 (Antigravity CLI 1.5.22 이상) |
+| GitHub Copilot | 자동 (GitHub Copilot CLI) |
+| Grok, 새 Cursor 요금제 | 자동 (Grok Build) |
+| Perplexity, 기존 Cursor 요금제, 기타 서비스 | 직접 입력 |
+
+자동 연동에는 각 서비스의 공식 프로그램이 필요합니다. 설치되어 있지 않으면 **연결** 버튼을 눌러 설치할 수 있습니다.
+
+> Grok은 문서화되지 않은 기능을 사용하므로 Grok 업데이트 후 동작하지 않을 수 있습니다.
+
+## 개인정보 보호
+
+- 비밀번호, 쿠키, 로그인 토큰을 읽거나 저장하지 않습니다. 로그인은 각 서비스의 공식 프로그램과 브라우저에서 진행됩니다.
+- 사용량 데이터를 외부로 전송하지 않습니다. 앱이 직접 접속하는 주소는 업데이트 확인용 GitHub뿐이며, 설정에서 끌 수 있습니다.
+- 설치 스크립트는 GitHub에 등록된 SHA-256과 일치하는 파일만 설치합니다. ([install.ps1](install.ps1))
+- 설정은 `%APPDATA%\TokenCat`에 저장됩니다.
 
 <details>
-<summary>자동으로 읽는 방법</summary>
+<summary><b>수동 설치</b></summary>
 
-각 회사의 공식 프로그램에 물어봅니다. 없으면 [연결]을 누를 때 설치할지 묻습니다.
-
-- Gemini는 Antigravity CLI(1.5.22 이상)의 한도입니다.
-- Grok은 공개 문서에 없는 기능으로 읽어서, Grok이 업데이트되면 안 될 수 있습니다. 새 Cursor(Grok Build) 요금제도 같은 한도를 씁니다.
-- Perplexity와 예전 Cursor 요금제는 읽는 공식 방법을 찾지 못했습니다. 사용량 페이지를 전체 복사해서 넣거나 막대를 눌러 맞춥니다.
+[Releases](../../releases/latest)에서 `TokenCat.exe`를 다운로드해 실행하세요. 코드 서명이 없어 "Windows의 PC 보호" 창이 표시될 수 있습니다. 이 저장소에서 받은 파일이 맞다면 **추가 정보 > 실행**을 선택하세요. 회사 PC에서 차단되는 경우 관리자에게 문의하세요.
 </details>
 
 <details>
-<summary>개인정보와 안전</summary>
+<summary><b>빌드 및 개발</b></summary>
 
-- 비밀번호, 쿠키, 로그인 정보를 읽거나 저장하지 않습니다. 로그인은 각 회사의 공식 프로그램과 브라우저에서만 합니다.
-- 사용량을 어디로도 보내지 않습니다. 직접 여는 인터넷 주소는 새 버전을 확인하는 깃허브뿐이고, 메뉴에서 끌 수 있습니다.
-- 설치 명령어는 깃허브의 SHA-256과 맞는 파일만 설치합니다. 하는 일은 [install.ps1](install.ps1)에 모두 있습니다.
-- 설정은 `%APPDATA%\TokenCat`에 있습니다.
-- 회사 컴퓨터에서 관리자가 막아 둔 경우에는 관리자에게 문의하세요.
+Go만 있으면 빌드할 수 있으며, 외부 라이브러리를 사용하지 않습니다.
+
+```
+go -C src test .
+go -C src build -ldflags "-H windowsgui -s -w" -o TokenCat.exe .
+```
+
+- 서비스 목록: `src/model.go` / 영어 문구: `src/words.go` / 기본 캐릭터: `src/pets/cat.txt`
+- 포크한 저장소에 `v1.9`와 같은 태그를 푸시하면 릴리스가 자동으로 생성됩니다. 해당 빌드는 포크한 저장소의 업데이트를 따릅니다.
 </details>
 
-<details>
-<summary>직접 받거나 고쳐 쓰기</summary>
+## 라이선스
 
-- 파일로 받으려면 [Releases](../../releases/latest)의 `TokenCat.exe`를 더블 클릭합니다. 서명이 없는 개인 프로그램이라 "Windows의 PC 보호" 창이 뜰 수 있습니다. 여기서 받은 파일이 맞으면 [추가 정보] - [실행]을 누릅니다.
-- 만들기: `go -C src build -ldflags "-H windowsgui -s -w" -o TokenCat.exe .` (Go만 있으면 됩니다)
-- 포크해서 `v1.8` 같은 태그를 올리면 깃허브가 빌드해 릴리스를 만들고, 그 프로그램은 그 포크의 새 버전을 따라갑니다.
-- 기본 그림은 `src/pets/cat.txt`, 영어 문구는 `src/words.go`, 서비스 목록은 `src/model.go`에 있습니다.
-</details>
+[MIT](LICENSE)
 
----
-
-[MIT 라이선스](LICENSE) · 누구나 무료로 쓰고, 고치고, 나눠 줄 수 있습니다. OpenAI, Anthropic, Google, GitHub, xAI, Perplexity와 관계없는 개인 프로젝트이고, 이름은 각 회사의 상표입니다.
+OpenAI, Anthropic, Google, GitHub, xAI, Perplexity, Cursor와 관련 없는 개인 프로젝트입니다. 각 서비스의 이름은 해당 회사의 상표입니다.

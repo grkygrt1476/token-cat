@@ -22,6 +22,21 @@ function Said($what, $wait) {
   }
   return $false
 }
+Add-Type -Namespace Test -Name Mouse -MemberDefinition @'
+[DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+[DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+[DllImport("user32.dll")] public static extern void mouse_event(uint what, int x, int y, uint data, UIntPtr extra);
+'@
+[Test.Mouse]::SetProcessDPIAware() | Out-Null
+function Point($x, $y) { [Test.Mouse]::SetCursorPos([int]$x, [int]$y) | Out-Null; [Test.Mouse]::mouse_event(1, 1, 0, 0, [UIntPtr]::Zero); [Test.Mouse]::mouse_event(1, -1, 0, 0, [UIntPtr]::Zero) }
+function Click($x, $y, $right = $false) {
+  Point $x $y
+  Start-Sleep -Milliseconds 600
+  foreach ($what in $(if ($right) { 8, 16 } else { 2, 4 })) { [Test.Mouse]::mouse_event($what, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 80 }
+  Start-Sleep 1
+}
+function Key($keys) { [Windows.Forms.SendKeys]::SendWait($keys); Start-Sleep 1 }
+function Chosen { (Get-Content "$data\settings.json" -Raw | ConvertFrom-Json -AsHashtable).bars[[Windows.Forms.Screen]::PrimaryScreen.DeviceName] }
 $me = "$PWD\out\run\TokenCat.exe"
 # someone who used it under its first name: the settings come along
 $before = "$env:APPDATA\AILimitLight"
@@ -78,6 +93,49 @@ try {
   Start-Process $me
   Start-Sleep 3
   Picture '5-window-card'
+
+  # the buttons, pressed as a person does: + shows Grok, and hides the computer's readings
+  Key '{ESC}'
+  Click 394 130
+  Picture '6-add'
+  Key '{DOWN 6}{ENTER}'
+  Start-Sleep 2
+  Picture '6b-added'
+  if ((Chosen).hidden.grok -ne $false) { $bad += 'the + button did not add Grok' }
+  Key '{ESC}'
+  Click 394 130
+  Key '{UP}{ENTER}'
+  if ((Chosen).hidden.pc -ne $true) { $bad += 'the + button did not hide the readings' }
+  # the menu, and from it the history of versions: from then on it knows of a later one, and the cat says so
+  Click 200 300 $true
+  Picture '7-menu'
+  Key '{UP 2}{RIGHT}{ENTER}'
+  Start-Sleep 1
+  Picture '7b-history'
+  Key '{ESC}'
+  Start-Sleep 2
+  Picture '7c-says'
+  Get-Process TokenCat -ErrorAction SilentlyContinue | Stop-Process -Force
+  Start-Sleep 1
+
+  # in the taskbar: the pointer brings a button that hides the readings
+  $bar = @{ at = 300; free = $true; zoom = 1; vertical = $true; hidden = @{ grok = $true; cursor = $true; own = $true; gemini = $true; perplexity = $true; copilot = $true } }
+  @{ ver = 5; lang = 'ko'; bars = @{ [Windows.Forms.Screen]::PrimaryScreen.DeviceName = $bar } } | ConvertTo-Json -Depth 9 | Set-Content "$data\settings.json" -Encoding utf8NoBOM
+  Start-Process $me
+  Start-Sleep 7
+  $screen = [Windows.Forms.Screen]::PrimaryScreen
+  $top = $screen.WorkingArea.Bottom
+  $k = [Math]::Min(($screen.Bounds.Bottom - $top - 8) / 38, 1.6)
+  $x = 300 + 19 + 87 * $k
+  Point ($x + 30) ($top + 20)
+  Start-Sleep 1
+  Point $x ($top + 7)
+  Start-Sleep 1
+  Picture '8-strip'
+  Click $x ($top + 7)
+  Start-Sleep 1
+  Picture '8b-hidden'
+  if ((Chosen).hidden.pc -ne $true) { $bad += 'the x on the strip did not hide the readings' }
 } finally {
   Get-Process TokenCat, newer -ErrorAction SilentlyContinue | Stop-Process -Force
   if (Test-Path $log) { Get-Content $log -Encoding utf8; Copy-Item $log out/log.txt }

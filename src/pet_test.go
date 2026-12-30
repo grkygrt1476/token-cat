@@ -30,6 +30,24 @@ func TestPet(t *testing.T) {
 	if !seen["0 false"] || !seen["22 false"] || !seen["22 true"] || !seen["0 true"] {
 		t.Error("the walk", seen)
 	}
+	// its words stay in its place, beside it and never on it
+	words := [2]*Canvas{newCanvas(80, 24), newCanvas(80, 24)}
+	for _, w := range words {
+		w.box(0, 0, 80, 24, 0, rgb{255, 255, 255}, 1)
+	}
+	for beat := 0; beat < 400; beat++ {
+		b, c := Box{20, 5, 259, 52}, newCanvas(300, 60)
+		cat.says(c, b, beat, words)
+		from, to, n := 300, -1, 0
+		for i := 0; i < len(c.Pix); i += 4 {
+			if c.Pix[i+3] > 0 {
+				from, to, n = min(from, i/4%300), max(to, i/4%300), n+1
+			}
+		}
+		if l, r, _ := cat.stands(b, beat); n != 80*24 || from < b.X || to >= b.X+b.W || from < r && to >= l {
+			t.Fatal("words", beat, from, to, l, r, n)
+		}
+	}
 	if _, x, _ := cat.pose(7, 18); x != 0 {
 		t.Error("no room to walk", x)
 	}
@@ -41,12 +59,12 @@ func TestPet(t *testing.T) {
 		t.Fatalf("%+v %v", p, err)
 	}
 	for _, x := range [][2]string{
-		{"안녕하세요", "그림이 없습니다"},
+		{"안녕하세요", "캐릭터 데이터를 찾을 수 없습니다"},
 		{strings.Replace(good, ".W.W.\n.WWW\n", ".WWW\n", 1), "3줄"},
-		{strings.Replace(good, ".WKW.\n", ".WXW.\n", 1), "색을 정하지 않은"},
+		{strings.Replace(good, ".WKW.\n", ".WXW.\n", 1), "정의되지 않은 색상"},
 		{strings.Replace(good, "\n.WWW\n", "\n.W\n", 1), "2칸"},
 		{strings.Replace(good, "5x4", "500x400", 1), "크기"},
-		{strings.Replace(good, "#fff", "white", 1), "색을 읽지"},
+		{strings.Replace(good, "#fff", "white", 1), "색상 값이 올바르지"},
 	} {
 		if _, err := readPet(x[0]); err == nil || !strings.Contains(err.Error(), x[1]) {
 			t.Errorf("%s: %v", x[1], err)

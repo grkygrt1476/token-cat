@@ -160,7 +160,7 @@ func TestPictures(t *testing.T) {
 	}
 	f := &fakeText{}
 	c, spots := drawPanel(l, f, u, true, "")
-	if len(spots) != 3 { // refresh, take off, connect Grok
+	if len(spots) != 4 { // add, refresh, take off, connect Grok
 		t.Error("spots", spots)
 	}
 	save(t, "panel", c, f, bar)
@@ -326,7 +326,7 @@ func TestCard(t *testing.T) {
 		for _, s := range hits {
 			got[s.Do] = true
 		}
-		for _, w := range []string{"menu", "fade", "theme", "pc?", "s:", "takeoff", "refresh", "hide", "s:codex", "s:claude", "pc"} {
+		for _, w := range []string{"menu", "fade", "theme", "pc?", "s:", "takeoff", "refresh", "hide", "add", "s:codex", "s:claude", "pc"} {
 			if !got[w] {
 				t.Error(n, "has no", w)
 			}
@@ -396,14 +396,32 @@ func TestNew(t *testing.T) {
 		save(t, name, c, f, rgb{28, 33, 39})
 		return pl, spots
 	}
-	if pl, sp := strip("n_tall", l, false, false, 215, .97, extra{true, true}, 5); !pl.pet || !pl.fresh || hit(sp, 40, 5) != "ver" {
+	if pl, sp := strip("n_tall", l, false, false, 215, .97, extra{true, true}, 5); !pl.pet || !pl.tells || pl.fresh || hit(sp, 40, pl.long-30) != "ver" || hit(sp, 40, pl.long-70) != "ver" || hit(sp, 10, 10) != "add" {
 		t.Error("tall", pl, sp)
+	}
+	if pl, sp := strip("n_tall_new", l, false, false, 130, .97, extra{true, true}, 5); pl.pet || pl.tells || !pl.fresh || hit(sp, 40, 5) != "ver" {
+		t.Error("without the animal the sign says it", pl, sp)
 	}
 	strip("n_tall_plain", l, false, false, 190, .97, extra{false, true}, 40)
 	if pl, _ := strip("n_tall_tight", l, false, false, 130, .97, extra{false, true}, 0); pl.pet || pl.gauges != 3 {
 		t.Error("the animal goes before the readings", pl)
 	}
-	strip("n_flat", l, true, false, 500, .97, extra{true, true}, 9)
+	if pl, sp := strip("n_flat", l, true, false, 500, .97, extra{true, true}, 9); !pl.tells || hit(sp, pl.long-20, 10) != "ver" || hit(sp, 10, 5) != "add" || hit(sp, 10, 42) != "refresh" || hit(sp, 10, 80) != "takeoff" {
+		t.Error("flat", pl, sp)
+	}
+	// under the pointer the computer's readings have a button that puts them away
+	for _, flat := range []bool{false, true} {
+		pl := planStrip(flat, u, 48*u, 0, 2, 3, 0, extra{false, true})
+		f := &fakeText{}
+		c, calm, _ := drawStrip(l, pl, f, false, false, .97)
+		_, spots, _ := drawStrip(l, pl, f, false, true, .97)
+		if len(spots) != len(calm)+1 || spots[0].Do != "pc-" {
+			t.Error("hover", flat, spots)
+		}
+		c, _, box := drawStrip(l, pl, f, false, true, .97)
+		cat.draw(c, box, 5)
+		save(t, fmt.Sprintf("n_hover_%v", flat), c, f, rgb{28, 33, 39})
+	}
 	for i, s := range seats {
 		strip(fmt.Sprintf("n_glass%d", i), l, false, true, 0, s, extra{false, true}, 5)
 	}
@@ -415,6 +433,9 @@ func TestNew(t *testing.T) {
 			t.Error(name, box)
 		} else if box.W > 0 {
 			cat.draw(c, box, beat)
+			if l.New != "" {
+				cat.says(c, box, beat, balloons(l, f, u))
+			}
 		}
 		for i, a := range spots {
 			for _, b := range spots[:i] {
@@ -427,9 +448,10 @@ func TestNew(t *testing.T) {
 	}
 	l.New = "1.6"
 	card("n_card", l, .97, 30)
+	card("n_card_far", l, .97, 100)
 	l.New = ""
 	for i, s := range seats {
-		l.Say = fmt.Sprintf("비침 %d%%", i*20)
+		l.Say = fmt.Sprintf("투명도 %d%%", i*20)
 		card(fmt.Sprintf("n_card%d", i), l, s, 30)
 	}
 	l.Say, l.Light = "", true
@@ -474,7 +496,7 @@ func TestNew(t *testing.T) {
 	}
 	l.Tip = "takeoff"
 	for _, s := range panel("n_one", l, "claude") {
-		if s.Do != "takeoff" && s.Do != "refresh" {
+		if s.Do != "takeoff" && s.Do != "refresh" && s.Do != "add" {
 			t.Error(s)
 		}
 	}

@@ -150,6 +150,9 @@ func (p pen) icon(name string, x, y float64, col rgb, a float64) {
 	case "check":
 		p.curve(x, y, 4.3, 1.5, 7.0, t, col, a)
 		p.path(t, col, a, at(13, 2.6, 13, 5.6, 10, 5.6)...)
+	case "add":
+		p.path(t, col, a, at(8, 3.2, 8, 12.8)...)
+		p.path(t, col, a, at(3.2, 8, 12.8, 8)...)
 	case "menu":
 		p.curve(x, y, 3.3, 0, 2*math.Pi, t, col, a)
 		p.curve(x, y, 1.1, 0, 2*math.Pi, 1.1, col, a)
@@ -215,26 +218,26 @@ func bigRing(p pen, l Look, s *Service, cx, cy float64) {
 func ringNote(s *Service, now time.Time) string {
 	switch s.State {
 	case "missing":
-		return "눌러서 연결"
+		return "연결 필요"
 	case "login":
-		return "눌러서 로그인"
+		return "로그인 필요"
 	case "connecting":
 		return "로그인 중"
 	case "error":
-		return "못 읽음"
+		return "불러오기 실패"
 	case "hand":
-		return "눌러서 넣기"
+		return "입력 필요"
 	}
 	if m := s.lead(now); m != nil && !m.Reset.IsZero() {
 		return fmt.Sprintf(tr("%s 리셋"), until(m.Reset, now))
 	}
 	if s.Hand {
-		return "직접 넣음"
+		return "직접 입력"
 	}
 	if s.State == "ok" {
-		return "새로 읽는 중"
+		return "새로고침 중"
 	}
-	return "읽는 중"
+	return "불러오는 중"
 }
 
 // News is one line under the rings.
@@ -270,7 +273,7 @@ func newsOf(l Look, alerts []Alert) []News {
 		}
 	}
 	if best == nil {
-		return []News{{Who: tr("아직 읽은 기록이 없습니다")}}
+		return []News{{Who: tr("표시할 데이터가 없습니다")}}
 	}
 	return []News{{whose(of, best.Label), fmt.Sprintf(tr("%s 리셋 · %s"), until(best.Reset, l.Now), clock(best.Reset)), of.Key, 0}}
 }
@@ -281,14 +284,16 @@ func cardGrid(services int) (cols int, wide float64) {
 		cols = (cols + 1) / 2
 	}
 	if cols > 3 {
-		return cols, 312
+		return cols, 312 + plusW
 	}
 	least := 240.0
 	if inEnglish.Load() { // its words are longer
 		least = 272
 	}
-	return cols, clamp(float64(cols)*74+92, least, 278)
+	return cols, clamp(float64(cols)*74+92, least, 278) + plusW
 }
+
+const plusW = 16.0 // the add button's own place, right of the rings
 
 // drawCard draws the small window. seat is how solid its ground is, from 0 to 1.
 // want is the width the person has pulled it to, in units; it is never narrower than what it holds.
@@ -302,8 +307,9 @@ func drawCard(l Look, t Texter, u, seat float64, docks bool, want float64) (*Can
 	if len(l.Gauges) > 0 {
 		right = cardPC
 	}
-	least := 266.0 // the bar's buttons stand side by side
-	if l.New != "" {
+	least := 266.0                       // the bar's buttons stand side by side
+	fresh := l.New != "" && l.Pet == nil // otherwise the pet says it
+	if fresh {
 		least += 34
 	}
 	if more := math.Max(least, math.Min(want, cardMost)) - left - right; more > 0 {
@@ -316,7 +322,7 @@ func drawCard(l Look, t Texter, u, seat float64, docks bool, want float64) (*Can
 			right += more
 		}
 	}
-	if n > 4 && int((left-22)/66) >= n { // room for all in one row
+	if n > 4 && int((left-22-plusW)/66) >= n { // room for all in one row
 		cols = n
 	}
 	var timed []*Service // those whose hours are known
@@ -423,7 +429,7 @@ func drawCard(l Look, t Texter, u, seat float64, docks bool, want float64) (*Can
 			}
 		}
 		at, word := 32.0, ago(last, l.Now, false)
-		if l.New != "" {
+		if fresh {
 			newSign(p, at*u, 9*u, 28*u, 13*u)
 			spot(at-4, 2, 36, 27, "ver")
 			at += 34
@@ -439,8 +445,24 @@ func drawCard(l Look, t Texter, u, seat float64, docks bool, want float64) (*Can
 		}
 	}
 	y := cardBar + 8
-	if n > 0 {
-		cell := (left - 22) / float64(cols)
+	petDo := "pet"
+	if l.New != "" {
+		petDo = "ver"
+	}
+	add := func(x, y float64) {
+		a := .07
+		if l.Tip == "add" {
+			a = .2
+		}
+		c.box((x-8.5)*u, (y-8.5)*u, 17*u, 17*u, 8.5*u, ink, a)
+		p.sign(func(p pen) { p.icon("add", x, y, mix(ink, l.card(), .2), .9) })
+		spot(x-9, y-14, 22, 28, "add")
+	}
+	if n == 0 {
+		add(40, 15.5)
+	} else {
+		add(left-18, y+32)
+		cell := (left - 22 - plusW) / float64(cols)
 		for i, s := range l.Services {
 			if i > 0 && i%cols == 0 {
 				y += ringCell
@@ -505,7 +527,7 @@ func drawCard(l Look, t Texter, u, seat float64, docks bool, want float64) (*Can
 		if l.Pet != nil && right == 0 {
 			floor := high - 8
 			pet = Box{int(14 * u), int((floor - 30) * u), int((wide - 28) * u), int(30 * u)}
-			spot(0, floor-32, wide, 40, "pet")
+			spot(0, floor-32, wide, 40, petDo)
 		}
 		for _, h := range []int{6, 12, 18} {
 			if len(timed) == 0 {
@@ -527,7 +549,7 @@ func drawCard(l Look, t Texter, u, seat float64, docks bool, want float64) (*Can
 		if l.Pet != nil {
 			y = math.Min(high-8, y+30)
 			pet = Box{int((left + 12) * u), int((y - 30) * u), int((wide - left - 24) * u), int(30 * u)}
-			spot(left, y-32, wide-left, 40, "pet")
+			spot(left, y-32, wide-left, 40, petDo)
 		}
 	}
 	return ground, spots, pet

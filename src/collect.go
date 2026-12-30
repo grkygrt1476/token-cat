@@ -127,9 +127,9 @@ func readClaude() ([]Meter, string, error) {
 		return nil, "", errLogin
 	}
 	if err != nil {
-		return nil, "", errors.New("Claude Code가 답하지 않습니다")
+		return nil, "", errors.New("Claude Code 응답 없음")
 	}
-	return nil, "", errors.New("구독 한도가 나오지 않는 계정입니다")
+	return nil, "", errors.New("구독 한도 정보가 없는 계정입니다")
 }
 
 // talk says hello to a program that speaks one JSON message a line, asks one question and hangs up.
@@ -176,7 +176,7 @@ func talk(p string, args []string, hello, between, ask map[string]any) (map[stri
 			}
 		}
 		if err != nil {
-			return nil, errors.New("답이 없습니다")
+			return nil, errors.New("응답 없음")
 		}
 	}
 }
@@ -196,11 +196,11 @@ func readCodex() ([]Meter, string, error) {
 		if signedOut(err.Error()) {
 			return nil, "", errLogin
 		}
-		return nil, "", errors.New("Codex가 답하지 않습니다")
+		return nil, "", errors.New("Codex 응답 없음")
 	}
 	m, plan := codexMeters(r, time.Now())
 	if len(m) == 0 {
-		return nil, "", errors.New("Codex가 한도를 알려주지 않습니다")
+		return nil, "", errors.New("Codex 한도 정보 없음")
 	}
 	if plan != "" {
 		plan = strings.ToUpper(plan[:1]) + plan[1:]
@@ -230,11 +230,11 @@ func readGemini() ([]Meter, string, error) {
 	case signedOut(all):
 		return nil, "", errLogin
 	case strings.Contains(low, "unknown command"), strings.Contains(low, "unknown flag"), strings.Contains(low, "unrecognized"):
-		return nil, "", errors.New("Antigravity CLI를 새 버전으로 올려 주세요")
+		return nil, "", errors.New("Antigravity CLI 업데이트 필요")
 	case err != nil:
-		return nil, "", errors.New("Antigravity CLI가 답하지 않습니다")
+		return nil, "", errors.New("Antigravity CLI 응답 없음")
 	}
-	return nil, "", errors.New("Gemini 한도를 찾지 못했습니다")
+	return nil, "", errors.New("Gemini 한도 정보 없음")
 }
 
 // readCopilot asks GitHub's Copilot CLI the way GitHub's own SDK does: messages with a length in front, over the program's input and output.
@@ -256,7 +256,7 @@ func readCopilot() ([]Meter, string, error) {
 	}
 	c.Stderr = io.Discard
 	if c.Start() != nil {
-		return nil, "", errors.New("Copilot CLI가 켜지지 않습니다")
+		return nil, "", errors.New("Copilot CLI 실행 실패")
 	}
 	defer func() { in.Close(); time.Sleep(300 * time.Millisecond); c.Process.Kill(); c.Wait() }()
 	r, err := askFramed(in, out, "token-cat", version, "account.getQuota")
@@ -265,11 +265,11 @@ func readCopilot() ([]Meter, string, error) {
 		if signedOut(err.Error()) {
 			return nil, "", errLogin
 		}
-		return nil, "", errors.New("Copilot CLI가 답하지 않습니다")
+		return nil, "", errors.New("Copilot CLI 응답 없음")
 	}
 	m := copilotMeters(r, time.Now())
 	if len(m) == 0 {
-		return nil, "", errors.New("정해진 한도가 없는 계정입니다")
+		return nil, "", errors.New("한도가 없는 계정입니다")
 	}
 	return m, "", nil
 }
@@ -300,7 +300,7 @@ again:
 			if m, plan := grokMeters(r); len(m) > 0 {
 				return m, plan, nil
 			}
-			return nil, "", errors.New("Grok이 한도를 알려주지 않습니다")
+			return nil, "", errors.New("Grok 한도 정보 없음")
 		}
 		last = err
 		low := strings.ToLower(err.Error())
@@ -316,7 +316,7 @@ again:
 		stdio = []string{"acp"}
 		goto again
 	}
-	return nil, "", errors.New("Grok이 답하지 않습니다")
+	return nil, "", errors.New("Grok 응답 없음")
 }
 
 // connectScript is what the visible window runs: the service's own installer when its program is missing, then its own sign-in, which opens the browser.
@@ -333,19 +333,19 @@ func connectScript(key string, install bool) string {
 	quote := func(s string) string { return "'" + strings.ReplaceAll(s, "'", "''") + "'" }
 	s := []string{"$Host.UI.RawUI.WindowTitle=" + quote(fmt.Sprintf(tr("%s 연결"), w.name)), "Write-Host " + quote(fmt.Sprintf(tr("%s 연결"), w.name))}
 	if install {
-		s = append(s, "Write-Host "+quote(tr("1. 공식 프로그램을 설치합니다. 1~2분 걸릴 수 있습니다.")), w.get, w.find)
+		s = append(s, "Write-Host "+quote(tr("공식 프로그램을 설치하는 중입니다. 1~2분 정도 걸릴 수 있습니다.")), w.get, w.find)
 	} else {
 		s = append(s, "$p="+quote(program(key)))
 	}
-	tell, bare := "브라우저에 로그인 창이 열립니다. 로그인을 마치고 돌아오세요.", key
+	tell, bare := "브라우저에서 로그인을 완료해 주세요.", key
 	if key == "gemini" { // it has no sign-in command of its own: it asks when it is opened
-		tell, bare = "곧 Antigravity가 열리고 Google 로그인을 묻습니다. 로그인이 끝나 입력칸이 보이면 이 창을 닫으세요.", "agy"
+		tell, bare = "Antigravity가 열리면 Google 계정으로 로그인해 주세요. 로그인 후 입력창이 나타나면 이 창을 닫아 주세요.", "agy"
 	}
 	s = append(s,
 		"if(-not $p -or -not (Test-Path $p)){$p="+quote(bare)+"}",
 		"Write-Host "+quote(tr(tell)),
 		"& $p "+w.login,
-		"Write-Host ''", "Write-Host "+quote(tr("끝났습니다. 이 창은 닫아도 됩니다.")), "Start-Sleep -Seconds 4")
+		"Write-Host ''", "Write-Host "+quote(tr("완료되었습니다. 이 창을 닫아도 됩니다.")), "Start-Sleep -Seconds 4")
 	return strings.Join(s, "; ")
 }
 

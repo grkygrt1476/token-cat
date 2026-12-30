@@ -34,7 +34,7 @@ func readFramed(r *bufio.Reader) ([]byte, error) {
 		}
 	}
 	if long > 8<<20 {
-		return nil, errors.New("답이 너무 깁니다")
+		return nil, errors.New("응답 크기 초과")
 	}
 	b := make([]byte, long)
 	_, err := io.ReadFull(r, b)
@@ -51,7 +51,7 @@ func askFramed(w io.Writer, from io.Reader, name, version, method string) (map[s
 	for n := 0; n < 400; n++ {
 		b, err := readFramed(r)
 		if err != nil {
-			return nil, errors.New("답이 없습니다")
+			return nil, errors.New("응답 없음")
 		}
 		var m struct {
 			ID     any             `json:"id"`
@@ -78,5 +78,5 @@ func askFramed(w io.Writer, from io.Reader, name, version, method string) (map[s
 			return m.Result, nil
 		}
 	}
-	return nil, errors.New("답이 없습니다")
+	return nil, errors.New("응답 없음")
 }

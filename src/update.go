@@ -24,8 +24,8 @@ import (
 var repo = "grkygrt1476/token-cat"
 
 // notes is what this version brought, for the history.
-const notes = "· 창 양옆을 끌어 넓히기, CPU·RAM 숨기기\n· 한국어와 영어\n· 파워쉘 한 줄로 설치\n· 도트 고양이, 내 도트 그림 넣기\n· 버전 관리: 업데이트와 되돌리기" +
-	"\nEnglish\n· Pull the window wider, hide CPU and RAM\n· Korean and English\n· Installs with one line in PowerShell\n· A pixel cat, or a drawing of your own\n· Versions: update and go back"
+const notes = "· + 버튼으로 서비스 추가·제거\n· CPU·RAM 바로 숨기기\n· 업데이트가 있으면 캐릭터가 말풍선으로 알림\n· 메뉴 구성과 문구 개선" +
+	"\nEnglish\n· Add or remove services with the + button\n· Hide CPU·RAM in one click\n· Your character announces updates\n· Clearer menus and wording"
 
 const programFile = "TokenCat.exe"
 
@@ -43,9 +43,9 @@ func fetch(url string, most int64, to io.Writer) error {
 	rest, ok := strings.CutPrefix(url, "https://")
 	host, path, _ := strings.Cut(rest, "/")
 	if !ok || host != "api.github.com" && host != "github.com" {
-		return errors.New("깃허브 주소가 아닙니다")
+		return errors.New("GitHub 주소가 아닙니다")
 	}
-	down := errors.New("깃허브에 연결하지 못했습니다")
+	down := errors.New("GitHub에 연결할 수 없습니다")
 	s := web("WinHttpOpen", wide("TokenCat/"+version), 4, 0, 0, 0)
 	if s == 0 {
 		return down
@@ -74,21 +74,21 @@ func fetch(url string, most int64, to io.Writer) error {
 	case code == 404:
 		return errNone
 	case code == 403 || code == 429:
-		return errors.New("깃허브가 잠시 쉬라고 합니다. 나중에 다시 해 주세요")
+		return errors.New("요청 한도 초과 · 잠시 후 다시 시도")
 	case code != 200:
-		return fmt.Errorf(tr("깃허브가 %d로 답했습니다"), code)
+		return fmt.Errorf(tr("GitHub 오류 (%d)"), code)
 	}
 	buf := make([]byte, 64<<10)
 	for got := int64(0); ; {
 		var n uint32
 		if web("WinHttpReadData", r, uintptr(unsafe.Pointer(&buf[0])), uintptr(len(buf)), uintptr(unsafe.Pointer(&n))) == 0 {
-			return errors.New("받다가 끊겼습니다")
+			return errors.New("다운로드가 중단되었습니다")
 		}
 		if n == 0 {
 			return nil
 		}
 		if got += int64(n); got > most {
-			return errors.New("파일이 너무 큽니다")
+			return errors.New("파일 크기 초과")
 		}
 		if _, err := to.Write(buf[:n]); err != nil {
 			return err
@@ -207,7 +207,7 @@ func (a *app) lookForNew() {
 		a.mu.Unlock()
 		return
 	}
-	a.vers.busy, a.vers.say, a.vers.asked = true, "확인하는 중", time.Now()
+	a.vers.busy, a.vers.say, a.vers.asked = true, "확인 중…", time.Now()
 	a.mu.Unlock()
 	go func() {
 		var b strings.Builder
@@ -218,7 +218,7 @@ func (a *app) lookForNew() {
 			got, err = readReleases([]byte(b.String()), repo)
 		}
 		if errors.Is(err, errNone) {
-			say = "아직 올라온 버전이 없습니다"
+			say = "배포된 버전 없음"
 		} else if err != nil {
 			say = err.Error()
 			logLine("버전 확인: " + say)
@@ -242,7 +242,7 @@ func (a *app) openVersions(s *strip) {
 	a.vers.open, a.vers.from = freshest(a.vers.list, version), 0
 	stale := time.Since(a.vers.asked) > 2*time.Minute
 	if fromStore() {
-		a.vers.say = "업데이트는 스토어가 합니다"
+		a.vers.say = "Microsoft Store에서 업데이트"
 	}
 	a.mu.Unlock()
 	if stale && !a.set.Quiet {
@@ -268,9 +268,9 @@ func (a *app) use(num string) {
 		a.mu.Unlock()
 		return
 	}
-	a.vers.busy, a.vers.say = true, "받는 중"
+	a.vers.busy, a.vers.say = true, "다운로드 중…"
 	if e.Have {
-		a.vers.say = "바꾸는 중"
+		a.vers.say = "적용 중…"
 	}
 	a.mu.Unlock()
 	a.redraw()
@@ -301,7 +301,7 @@ func bring(e Edition) error {
 	for try := 0; try < 3; try++ { // a line that breaks off gets another chance
 		var f *os.File
 		if f, err = os.Create(to + ".part"); err != nil {
-			return errors.New("파일을 만들지 못했습니다")
+			return errors.New("파일을 만들 수 없습니다")
 		}
 		sum.Reset()
 		err = fetch(e.URL, 60<<20, io.MultiWriter(f, sum))
@@ -315,7 +315,7 @@ func bring(e Edition) error {
 		time.Sleep(2 * time.Second)
 	}
 	if err == nil && hex.EncodeToString(sum.Sum(nil)) != e.Digest {
-		err = errors.New("받은 파일이 깃허브의 것과 다릅니다")
+		err = errors.New("파일 검증에 실패했습니다")
 	}
 	if err != nil {
 		os.Remove(to + ".part")
@@ -323,7 +323,7 @@ func bring(e Edition) error {
 	}
 	os.Remove(to)
 	if os.Rename(to+".part", to) != nil {
-		return errors.New("파일을 저장하지 못했습니다")
+		return errors.New("파일을 저장할 수 없습니다")
 	}
 	noteEdition(e)
 	return nil
@@ -352,20 +352,20 @@ func (a *app) swap() {
 	}
 	done, free := setupLock(3 * time.Second)
 	if !free {
-		fail("설치가 진행 중입니다. 잠시 뒤에 다시 해 주세요")
+		fail("설치 진행 중 · 잠시 후 다시 시도")
 		return
 	}
 	defer done()
 	if err := os.Rename(self, old); err != nil {
 		logLine("바꾸기: " + err.Error())
-		fail("이 폴더에서는 파일을 바꿀 수 없습니다")
+		fail("폴더 쓰기 권한이 없습니다")
 		return
 	}
 	if err := copyFile(src, self); err != nil {
 		logLine("바꾸기: " + err.Error())
 		os.Remove(self)
 		os.Rename(old, self)
-		fail("새 파일을 놓지 못했습니다")
+		fail("새 버전을 적용할 수 없습니다")
 		return
 	}
 	logLine("버전 " + version + " → " + num)
@@ -428,10 +428,10 @@ func (a *app) swapped(ok bool) {
 	a.leaving = false
 	a.tray(0)
 	a.mu.Lock()
-	a.vers.say = "켜지지 않아 되돌렸습니다"
+	a.vers.say = "실행 실패 · 이전 버전으로 복원됨"
 	a.mu.Unlock()
 	a.redraw()
-	a.say("원래 버전으로 돌아왔습니다", "고른 버전이 켜지지 않았습니다")
+	a.say("이전 버전으로 복원되었습니다", "선택한 버전을 실행할 수 없습니다")
 }
 
 // alive tells the version before this one that all is well.
@@ -444,5 +444,5 @@ func (a *app) alive() {
 		call(kernel32, "CloseHandle", h)
 	}
 	a.aliveName = ""
-	a.say(appName()+" "+version, "버전을 바꿨습니다")
+	a.say(appName()+" "+version, "버전 변경이 완료되었습니다")
 }

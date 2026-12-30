@@ -37,7 +37,7 @@ func samePath(a, b string) bool { return strings.EqualFold(filepath.Clean(a), fi
 func setAppsEntry(values map[string]any) error {
 	var key uintptr
 	if r := call(advapi32, "RegCreateKeyExW", 0x80000001, wide(appsKey), 0, 0, 0, 0x20006, 0, uintptr(unsafe.Pointer(&key)), 0); r != 0 || key == 0 {
-		return fmt.Errorf("앱 목록에 넣지 못함 %d", r)
+		return fmt.Errorf("설치된 앱 등록 실패 %d", r)
 	}
 	defer call(advapi32, "RegCloseKey", key)
 	for name, v := range values {
@@ -83,19 +83,19 @@ func makeLink(at, target string) error {
 	defer call(ole32, "CoUninitialize")
 	var link, file *com
 	if call(ole32, "CoCreateInstance", uintptr(unsafe.Pointer(&clsidLink)), 0, 1, uintptr(unsafe.Pointer(&iidLink)), uintptr(unsafe.Pointer(&link))) != 0 || link == nil {
-		return errors.New("시작 메뉴에 넣지 못함")
+		return errors.New("시작 메뉴 등록 실패")
 	}
 	defer link.free()
 	link.call(20, wide(target))              // SetPath
 	link.call(9, wide(filepath.Dir(target))) // SetWorkingDirectory
 	link.call(7, wide("TokenCat"))           // SetDescription
 	if link.call(0, uintptr(unsafe.Pointer(&iidFile)), uintptr(unsafe.Pointer(&file))) != 0 || file == nil {
-		return errors.New("시작 메뉴에 넣지 못함")
+		return errors.New("시작 메뉴 등록 실패")
 	}
 	defer file.free()
 	os.MkdirAll(filepath.Dir(at), 0o700)
 	if r := file.call(6, wide(at), 1); r != 0 { // Save
-		return fmt.Errorf("시작 메뉴에 넣지 못함 %x", r)
+		return fmt.Errorf("시작 메뉴 등록 실패 %x", r)
 	}
 	return nil
 }
@@ -136,7 +136,7 @@ func patiently(what func() error) (err error) {
 func install() error {
 	done, ok := setupLock(time.Minute)
 	if !ok {
-		return errors.New("다른 설치가 끝나지 않음")
+		return errors.New("다른 설치가 진행 중")
 	}
 	defer done()
 	self, err := os.Executable()
@@ -198,7 +198,7 @@ func install() error {
 func uninstall() error {
 	done, ok := setupLock(time.Minute)
 	if !ok {
-		return errors.New("다른 설치가 끝나지 않음")
+		return errors.New("다른 설치가 진행 중")
 	}
 	defer done()
 	closeRunning("TokenCat")

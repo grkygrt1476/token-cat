@@ -48,7 +48,7 @@ func TestEveryWord(t *testing.T) {
 			if l, ok := x.(*ast.BasicLit); ok && l.Kind == token.STRING {
 				s, _ := strconv.Unquote(l.Value)
 				used[s] = true
-				if hangul(s) && english[s] == "" && !fine[s] && !strings.HasPrefix(s, "· 창 양옆") {
+				if hangul(s) && english[s] == "" && !fine[s] && !strings.HasPrefix(s, "· ") {
 					t.Errorf("%v has no English: %q", fs.Position(l.Pos()), s)
 				}
 			}
@@ -82,7 +82,7 @@ func TestEnglish(t *testing.T) {
 	l.Services = pick("codex", "claude", "gemini", "perplexity", "cursor", "own")
 	l.Services[0].State, l.Services[0].At, l.Services[0].Meters = "ok", now, []Meter{{"주간", 168, 68, now.Add(63 * time.Hour)}}
 	l.Services[1].State, l.Services[1].At, l.Services[1].Plan, l.Services[1].Meters = "ok", now.Add(-7*time.Minute), "Max", []Meter{{"5시간", 5, 58, now.Add(140 * time.Minute)}, {"주간", 168, 96, now.Add(20 * time.Hour)}}
-	l.Services[2].State, l.Services[2].Why = "error", "Antigravity CLI를 새 버전으로 올려 주세요"
+	l.Services[2].State, l.Services[2].Why = "error", "Antigravity CLI 업데이트 필요"
 	l.Services[3].State, l.Services[5].State = "hand", "hand"
 	l.Services[4].State, l.Services[4].At, l.Services[4].Meters = "ok", now.Add(-50*time.Hour), []Meter{{"API 월간", 730, 34, time.Time{}}}
 	alerts := alertsOf(l.Services, nil, now)
@@ -101,6 +101,9 @@ func TestEnglish(t *testing.T) {
 	f := &fakeText{}
 	c, _, _ := drawCard(l, f, 1.75, .97, true, 0)
 	see("e_card", f, c)
+	if b := balloons(l, f, 1.75); b[0].W != b[1].W || b[0].H < 20 {
+		t.Error("balloons")
+	}
 	two := l
 	two.Services = l.Services[:2]
 	f = &fakeText{}

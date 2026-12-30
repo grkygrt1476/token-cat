@@ -49,10 +49,11 @@ type strip struct {
 	spots          []Spot
 	hover, dirty   bool
 	shown          bool
-	tucked         bool    // put away until the tray icon is pressed
-	cw, ch         int     // the small window's size when it was last drawn
-	pic            *Canvas // as it was last drawn, without the animal
-	box            Box     // the animal's place in it
+	tucked         bool       // put away until the tray icon is pressed
+	cw, ch         int        // the small window's size when it was last drawn
+	pic            *Canvas    // as it was last drawn, without the animal
+	box            Box        // the animal's place in it
+	words          [2]*Canvas // what it says beside itself in the small window, when there is something
 	down, dragging bool
 	sizing         int // pulled wider: 1 at its right edge, -1 at its left
 	tip            string
@@ -108,7 +109,7 @@ type app struct {
 }
 
 // version can be set when building: -ldflags "-X main.version=1.6"
-var version = "1.7"
+var version = "1.8"
 
 var a = &app{busy: map[string]bool{}, hist: map[string][]Point{}}
 
@@ -299,7 +300,7 @@ func (a *app) refresh(keys ...string) {
 			m, plan, err := func() (m []Meter, plan string, err error) {
 				defer func() {
 					if r := recover(); r != nil {
-						err = fmt.Errorf(tr("읽다가 멈춤: %v"), r)
+						err = fmt.Errorf(tr("불러오기 오류: %v"), r)
 					}
 				}()
 				return readers[key]()
@@ -359,7 +360,7 @@ func (a *app) connect(key string) {
 	}
 	install := program(key) == ""
 	if install {
-		if ask(fmt.Sprintf(tr("%s 연결"), name), fmt.Sprintf(tr("한도를 읽으려면 %s 공식 프로그램(%s)이 필요합니다.\n\n%s에서 받아 설치하고, 이어서 브라우저에 로그인 창을 엽니다. 계속할까요?"), name, tool, site), 0x24) != 6 {
+		if ask(fmt.Sprintf(tr("%s 연결"), name), fmt.Sprintf(tr("%s 한도를 불러오려면 공식 프로그램(%s)이 필요합니다.\n\n%s에서 다운로드해 설치한 뒤 브라우저에서 로그인합니다. 계속하시겠습니까?"), name, tool, site), 0x24) != 6 {
 			return
 		}
 	}
@@ -694,6 +695,9 @@ func (a *app) paint(s *strip) {
 		a.sheet = append(a.sheet[:0], c.Pix...)
 		c = &Canvas{c.W, c.H, a.sheet}
 		a.pet.draw(c, s.box, a.beat)
+		if s.words[0] != nil {
+			a.pet.says(c, s.box, a.beat, s.words)
+		}
 	}
 	show(s.win, c, int(s.at.L), int(s.at.T), 255)
 }
@@ -822,7 +826,10 @@ func (a *app) place(s *strip) {
 		} else if c == nil {
 			c, spots, box = drawCard(l, a.text, s.scale*s.set.Zoom, a.seat(s), s.barWin != 0, s.set.Wide)
 		}
-		s.spots, s.pic, s.box = spots, c, box
+		s.spots, s.pic, s.box, s.words = spots, c, box, [2]*Canvas{}
+		if !dock && !s.set.Strip && l.Pet != nil && l.New != "" {
+			s.words = balloons(l, a.text, s.scale*s.set.Zoom)
+		}
 		a.paint(s)
 		if u("IsWindowVisible", s.win) == 0 {
 			u("ShowWindow", s.win, 8)
@@ -1029,7 +1036,7 @@ func (a *app) press(s *strip, do string) {
 	case strings.HasPrefix(do, "paste:"):
 		a.pasteUsage(do[6:])
 	case strings.HasPrefix(do, "name:"):
-		a.nameOwn()
+		a.nameOwn(nil)
 	case strings.HasPrefix(do, "set:"):
 		f := strings.Split(do, ":")
 		if len(f) == 4 {
@@ -1063,13 +1070,28 @@ func (a *app) press(s *strip, do string) {
 		a.closePanel()
 		s.tucked = true
 		a.redraw()
-		a.say("위젯을 넣어뒀습니다", "시계 옆 아이콘을 누르면 다시 나옵니다")
-	case do == "pc?" && s != nil:
-		a.mu.Lock()
-		s.set.Hidden["pc"] = !s.set.Hidden["pc"]
-		a.mu.Unlock()
-		a.save()
-		a.redraw()
+		a.say("트레이로 최소화했습니다", "트레이 아이콘을 클릭하면 다시 표시됩니다")
+	case (do == "pc?" || do == "pc-") && s != nil:
+		if a.only == "pc" {
+			a.closePanel()
+		}
+		a.flip(s, "pc")
+		if s.set.Hidden["pc"] && (!s.set.Float || s.set.Strip) { // here nothing is left that says how to get it back
+			a.say("CPU·RAM을 숨겼습니다", "+ 버튼을 눌러 다시 표시할 수 있습니다")
+		}
+	case do == "add":
+		if s = a.orHere(s); s == nil {
+			return
+		}
+		was, only := a.panelOn, a.only
+		m := u("CreatePopupMenu")
+		keys := a.shownMenu(m, s)
+		if id := a.pick(m); id >= 230 && id < 230+len(keys) && a.choose(s, keys[id-230]) {
+			return
+		}
+		if was { // the menu took its place for a moment
+			a.openPanel(s, only)
+		}
 	case do == "theme":
 		dark := a.set.Theme == "dark" || a.set.Theme == "" && !a.light
 		a.set.Theme = "dark"
@@ -1080,11 +1102,11 @@ func (a *app) press(s *strip, do string) {
 		a.redraw()
 	case do == "fade":
 		a.set.Fade = (a.set.Fade + 1) % len(seats)
-		a.word, a.wordTill = fmt.Sprintf(tr("비침 %d%%"), a.set.Fade*20), time.Now().Add(3*time.Second)
+		a.word, a.wordTill = fmt.Sprintf(tr("투명도 %d%%"), a.set.Fade*20), time.Now().Add(3*time.Second)
 		a.save()
 		a.redraw()
 		if s != nil && s.set.Strip { // no bar to say it in
-			a.say(a.word, "마우스를 올리면 또렷해집니다")
+			a.say(a.word, "마우스를 올리면 불투명하게 표시됩니다")
 		}
 	case do == "menu":
 		a.menu(s)
@@ -1098,8 +1120,89 @@ func (a *app) press(s *strip, do string) {
 	}
 }
 
-// nameOwn asks what the person's own entry is called and where its usage is shown.
-func (a *app) nameOwn() {
+// orHere is the strip, or when there is none the one to speak from, or else the main monitor's.
+func (a *app) orHere(s *strip) *strip {
+	if s == nil {
+		if s = a.here(); s == nil {
+			for _, x := range a.strips {
+				if s == nil || x.primary {
+					s = x
+				}
+			}
+		}
+	}
+	return s
+}
+
+// shownMenu fills a menu with everything a strip can show, a mark on what it shows now. It gives the keys; their numbers start at 230.
+func (a *app) shownMenu(m uintptr, s *strip) []string {
+	a.mu.Lock()
+	var keys, names []string
+	for _, v := range a.svc {
+		name := v.title()
+		if v.Key == "own" && s.set.Hidden["own"] && a.unnamed() {
+			name = tr("직접 추가…")
+		}
+		keys, names = append(keys, v.Key), append(names, name)
+	}
+	a.mu.Unlock()
+	keys, names = append(keys, "pc"), append(names, "CPU · GPU · RAM")
+	for i, k := range keys {
+		flags := uintptr(0)
+		if !s.set.Hidden[k] {
+			flags = 8
+		}
+		if k == "pc" {
+			u("AppendMenuW", m, 0x800, 0, 0)
+		}
+		u("AppendMenuW", m, flags, uintptr(230+i), wide(names[i]))
+	}
+	return keys
+}
+
+// unnamed says that the person's own entry has not been set up yet; call it with the lock held.
+func (a *app) unnamed() bool {
+	k := a.set.Kept["own"]
+	return k == nil || k.Name == "" && len(k.Meters) == 0
+}
+
+// flip shows on a strip what is hidden there, or hides it.
+func (a *app) flip(s *strip, key string) {
+	a.mu.Lock()
+	s.set.Hidden[key] = !s.set.Hidden[key]
+	a.mu.Unlock()
+	a.save()
+	a.redraw()
+}
+
+// choose is a press on one line of that menu. What is new opens its card, where it can be connected; then it says true.
+func (a *app) choose(s *strip, key string) bool {
+	a.mu.Lock()
+	fresh := s.set.Hidden[key] && key != "pc"
+	bare := fresh && key == "own" && a.unnamed()
+	a.mu.Unlock()
+	if bare {
+		a.nameOwn(s)
+		return true
+	}
+	a.flip(s, key)
+	if !fresh {
+		return false
+	}
+	a.refresh(key)
+	a.mu.Lock()
+	ready := a.find(key).State == "ok"
+	a.mu.Unlock()
+	if ready || s.set.Off {
+		return false
+	}
+	a.redraw()
+	a.openPanel(s, key)
+	return true
+}
+
+// nameOwn asks what the person's own entry is called and where its usage is shown. With a strip it is shown there from then on.
+func (a *app) nameOwn(on *strip) {
 	a.closePanel()
 	a.mu.Lock()
 	k := Kept{}
@@ -1107,10 +1210,15 @@ func (a *app) nameOwn() {
 		k = *p
 	}
 	a.mu.Unlock()
-	a.askWords("직접 추가", "저장", []string{"이름 (링에는 7글자까지 보입니다)", "사용량 페이지 주소 (없으면 비워 두세요)"}, []string{k.Name, k.Page}, func(v []string) {
+	a.askWords("직접 추가", "저장", []string{"이름 (최대 7자 표시)", "사용량 페이지 URL (선택)"}, []string{k.Name, k.Page}, func(v []string) {
 		page := v[1]
 		if page != "" && !strings.HasPrefix(page, "https://") {
 			page = "https://" + strings.TrimPrefix(page, "http://")
+		}
+		if on != nil {
+			a.mu.Lock()
+			on.set.Hidden["own"] = false
+			a.mu.Unlock()
 		}
 		a.keep("own", func(k *Kept) { k.Name, k.Page = v[0], page })
 		a.openPanel(a.here(), "own")
@@ -1194,7 +1302,7 @@ func (a *app) turn(s *strip, off bool) {
 	if !off {
 		a.refresh()
 	} else if left == 0 {
-		ask(appName(), "모든 작업 표시줄에서 껐습니다.\n시계 옆 트레이 아이콘을 오른쪽 클릭하면 다시 켤 수 있습니다.", 0x40)
+		ask(appName(), "모든 모니터에서 위젯을 숨겼습니다.\n트레이 아이콘을 우클릭해 다시 표시할 수 있습니다.", 0x40)
 	}
 }
 
@@ -1208,7 +1316,7 @@ func (a *app) step(s *strip, dir int) {
 	}
 	at, ok := nextSpot(gaps, now, int(s.plan.long), least, int(3*s.scale), dir)
 	if !ok {
-		ask(appName(), "그쪽에는 빈칸이 없습니다.", 0x40)
+		ask(appName(), "이동할 빈 공간이 없습니다.", 0x40)
 		return
 	}
 	s.set.At, s.set.Picked, s.set.Free = float64(at)/s.scale, true, false
@@ -1262,15 +1370,7 @@ func (a *app) drop(s *strip) {
 
 func (a *app) menu(s *strip) {
 	a.closePanel()
-	if s == nil {
-		if s = a.here(); s == nil {
-			for _, x := range a.strips {
-				if s == nil || x.primary {
-					s = x
-				}
-			}
-		}
-	}
+	s = a.orHere(s)
 	m := u("CreatePopupMenu")
 	add := func(menu uintptr, id int, text string, on bool) {
 		flags := uintptr(0)
@@ -1280,114 +1380,120 @@ func (a *app) menu(s *strip) {
 		u("AppendMenuW", menu, flags, uintptr(id), wide(tr(text)))
 	}
 	line := func(menu uintptr) { u("AppendMenuW", menu, 0x800, 0, 0) }
-	sub := func(text string) uintptr {
+	under := func(menu uintptr, text string) uintptr {
 		n := u("CreatePopupMenu")
-		u("AppendMenuW", m, 0x10, n, wide(tr(text)))
+		u("AppendMenuW", menu, 0x10, n, wide(tr(text)))
 		return n
 	}
-	add(m, 1, "전체 보기", false)
-	add(m, 2, "새로고침", false)
-	link := sub("계정 연결")
-	line(m)
 	here := s != nil && !s.set.Off
-	bars := sub("작업 표시줄별 켜기/끄기")
 	list := []*strip{}
 	for _, x := range a.strips {
 		if x.present {
-			add(bars, 100+len(list), x.name, !x.set.Off)
 			list = append(list, x)
 		}
 	}
-	if int(u("GetSystemMetrics", 80)) > len(list) {
-		line(bars)
-		add(bars, 52, "다른 모니터에도 작업 표시줄 보이기 (윈도우 설정)", false)
-	}
-	var vis, pos uintptr
-	if here {
-		vis, pos = sub(fmt.Sprintf(tr("여기에 보일 것 (%s)"), s.name)), sub("여기 위치")
+	which := func(text string) string { // with more than one monitor, which one is meant
+		if text = tr(text); len(list) > 1 {
+			text += " (" + s.name + ")"
+		}
+		return text
 	}
 	a.mu.Lock()
-	var keys []string
 	var all []Service
 	for _, v := range a.svc {
-		keys, all = append(keys, v.Key), append(all, *v)
+		all = append(all, *v)
 	}
+	late := freshest(a.vers.list, version)
 	a.mu.Unlock()
-	keys = append(keys, "pc")
+
+	if late != "" {
+		add(m, 3, fmt.Sprintf(tr("업데이트 가능 (%s)"), late), false)
+		line(m)
+	}
+	add(m, 1, "대시보드 열기", false)
+	add(m, 2, "새로고침", false)
+	line(m)
+	var keys []string
+	if here {
+		keys = a.shownMenu(under(m, which("표시 항목")), s)
+		add(m, 48, "CPU·RAM 표시", !s.set.Hidden["pc"])
+	}
+	link := under(m, "계정 연결")
 	for i, v := range all {
 		text := "%s 연결하기"
 		if v.Hand {
-			text = "%s 사용량 넣기"
+			text = "%s 사용량 입력"
 		} else if v.State == "ok" {
-			text = "%s · 연결됨 (다른 계정으로 로그인)"
+			text = "%s · 연결됨 (계정 변경)"
 		} else if v.State == "login" {
 			text = "%s 로그인"
 		}
 		add(link, 200+i, fmt.Sprintf(tr(text), v.title()), false)
-		if here {
-			add(vis, 230+i, v.title(), !s.set.Hidden[v.Key])
-		}
 	}
+	line(m)
 	if here {
-		line(vis)
-		add(vis, 230+len(all), "CPU · GPU · RAM", !s.set.Hidden["pc"])
-		add(pos, 30, "작업 표시줄에 붙이기", !s.set.Float)
-		add(pos, 36, "떼어내서 작은 창으로", s.set.Float && !s.set.Strip)
-		add(pos, 31, "떼어내서 세로 띠로", s.set.Float && s.set.Strip && s.set.Vertical)
-		add(pos, 32, "떼어내서 가로 띠로", s.set.Float && s.set.Strip && !s.set.Vertical)
+		pos := under(m, which("레이아웃"))
+		add(pos, 30, "작업 표시줄에 고정", !s.set.Float)
+		add(pos, 36, "창 모드", s.set.Float && !s.set.Strip)
+		add(pos, 31, "플로팅 바 (세로)", s.set.Float && s.set.Strip && s.set.Vertical)
+		add(pos, 32, "플로팅 바 (가로)", s.set.Float && s.set.Strip && !s.set.Vertical)
 		line(pos)
 		if !s.set.Float {
-			up, down := "위쪽 빈칸으로", "아래쪽 빈칸으로"
+			up, down := "위로 이동", "아래로 이동"
 			if s.plan.flat {
-				up, down = "왼쪽 빈칸으로", "오른쪽 빈칸으로"
+				up, down = "왼쪽으로 이동", "오른쪽으로 이동"
 			}
-			add(pos, 37, "놓은 자리에 그대로 두기", s.set.Free)
-			add(pos, 38, "빈칸에 알아서 맞추기", !s.set.Free)
+			add(pos, 38, "자동 배치", !s.set.Free)
+			add(pos, 37, "현재 위치에 고정", s.set.Free)
 			add(pos, 33, up, false)
 			add(pos, 34, down, false)
-			form := sub("여기 모양")
-			for i, w := range []string{"알아서", "링 + CPU·GPU·RAM", "링만", "글자 줄", "숫자만"} {
+			form := under(m, "보기 방식")
+			for i, w := range []string{"자동", "링 + CPU·GPU·RAM", "링", "목록", "숫자"} {
 				if i == 4 && s.plan.flat {
 					continue
 				}
 				add(form, 70+i, w, s.set.Look == i)
 			}
 		} else {
+			size := under(pos, "크기")
 			for i, z := range []float64{1, 1.25, 1.5} {
-				add(pos, 40+i, []string{"보통 크기", "크게", "아주 크게"}[i], s.set.Zoom == z)
+				add(size, 40+i, fmt.Sprintf("%.0f%%", z*100), s.set.Zoom == z)
 			}
-			if s.set.Wide > 0 && !s.set.Strip {
-				add(pos, 47, "너비 원래대로", false)
-			}
-			add(pos, 45, "밝게/어둡게 바꾸기", false)
-			clear := u("CreatePopupMenu")
-			u("AppendMenuW", pos, 0x10, clear, wide(tr("투명도")))
+			clear := under(pos, "투명도")
 			for i := range seats {
-				add(clear, 80+i, []string{"안 비침", "20%", "40%", "60%", "80%"}[i], a.set.Fade == i)
+				add(clear, 80+i, fmt.Sprintf("%d%%", i*20), a.set.Fade == i)
+			}
+			add(pos, 45, "라이트/다크 모드 전환", false)
+			if s.set.Wide > 0 && !s.set.Strip {
+				add(pos, 47, "너비 초기화", false)
 			}
 		}
-		add(m, 35, fmt.Sprintf(tr("여기서 끄기 (%s)"), s.name), false)
 	}
-	a.petMenu(sub("도트 그림"))
+	a.petMenu(under(m, "캐릭터"))
+	bars := under(m, "모니터별 표시")
+	for i, x := range list {
+		add(bars, 100+i, x.name, !x.set.Off)
+	}
+	if int(u("GetSystemMetrics", 80)) > len(list) {
+		line(bars)
+		add(bars, 52, "모든 모니터에 작업 표시줄 표시 (Windows 설정)", false)
+	}
+	if here {
+		add(m, 35, which("위젯 숨기기"), false)
+	}
 	line(m)
-	a.mu.Lock()
-	late := freshest(a.vers.list, version)
-	a.mu.Unlock()
-	vers := sub(fmt.Sprintf(tr("버전 %s"), version))
-	if late != "" {
-		add(vers, 3, fmt.Sprintf(tr("새 버전 %s 보기"), late), false)
-	} else {
-		add(vers, 3, "버전 관리 (업데이트 · 되돌리기)", false)
-	}
-	add(vers, 4, "새 버전 알려주기", !a.set.Quiet)
-	tongue := sub("언어 · Language")
-	add(tongue, 5, "윈도우 설정대로", a.set.Lang == "")
+	tongue := under(m, "언어 · Language")
+	add(tongue, 5, "시스템 기본값", a.set.Lang == "")
 	add(tongue, 6, "한국어", a.set.Lang == "ko")
 	add(tongue, 7, "English", a.set.Lang == "en")
 	on := startsWithWindows() != ""
-	add(m, 50, "컴퓨터 켤 때 같이 켜기", on)
-	add(m, 51, "기록 폴더 열기", false)
-	add(m, 60, "끝내기", false)
+	add(m, 50, "Windows 시작 시 자동 실행", on)
+	vers := under(m, fmt.Sprintf(tr("버전 %s"), version))
+	add(vers, 3, "버전 기록", false)
+	add(vers, 4, "업데이트 알림", !a.set.Quiet)
+	add(vers, 51, "로그 폴더 열기", false)
+	line(m)
+	add(m, 60, "종료", false)
 	id := a.pick(m)
 	switch {
 	case id >= 290 && id < 300+len(a.petList):
@@ -1412,17 +1518,11 @@ func (a *app) menu(s *strip) {
 		a.refresh()
 		a.redraw()
 	case id >= 200 && id < 200+len(all):
-		a.connect(keys[id-200])
+		a.connect(all[id-200].Key)
 	case id >= 230 && id < 230+len(keys) && here:
-		k := keys[id-230]
-		a.mu.Lock()
-		s.set.Hidden[k] = !s.set.Hidden[k]
-		a.mu.Unlock()
-		a.save()
-		if k != "pc" {
-			a.refresh(k)
-		}
-		a.redraw()
+		a.choose(s, keys[id-230])
+	case id == 48 && here:
+		a.flip(s, "pc")
 	case id == 30 && here:
 		a.dock(s)
 	case (id == 31 || id == 32) && here:
@@ -1490,11 +1590,11 @@ func (a *app) startup(on bool) {
 		return
 	}
 	if inPassing(self) {
-		ask(appName(), "지금은 임시 폴더에서 열려 있습니다. 이 파일을 문서나 바탕화면 같은 폴더로 옮기고, 거기서 다시 연 다음 켜 주세요.", 0x30)
+		ask(appName(), "임시 폴더에서는 자동 실행을 설정할 수 없습니다.\n파일을 다른 폴더로 옮긴 뒤 다시 실행해 주세요.", 0x30)
 		return
 	}
 	if !setStart(`"` + self + `"`) {
-		ask(appName(), "등록하지 못했습니다. 회사 컴퓨터라면 관리 정책으로 막혀 있을 수 있습니다.", 0x30)
+		ask(appName(), "자동 실행을 설정할 수 없습니다. 회사 PC는 관리자 정책으로 제한될 수 있습니다.", 0x30)
 	}
 }
 
@@ -1583,8 +1683,8 @@ func (a *app) proc(h uintptr, m uint32, w, l uintptr) uintptr {
 		}
 		if !s.down && s.set.Float && !s.set.Strip { // the name of the button under the pointer
 			do := ""
-			if ly < cardBar*s.scale*s.set.Zoom {
-				do = hit(s.spots, lx, ly)
+			if at := hit(s.spots, lx, ly); at == "add" || ly < cardBar*s.scale*s.set.Zoom {
+				do = at
 			}
 			if do != s.tip {
 				s.tip, s.dirty = do, true
@@ -1872,7 +1972,7 @@ func main() {
 	defer func() {
 		if r := recover(); r != nil {
 			logLine(fmt.Sprintf("멈춤: %v", r))
-			ask(appName(), fmt.Sprintf(tr("문제가 생겨 멈췄습니다.\n%v"), r), 0x10)
+			ask(appName(), fmt.Sprintf(tr("오류가 발생해 종료되었습니다.\n%v"), r), 0x10)
 		}
 	}()
 	logLine("시작 " + version)
@@ -1901,7 +2001,7 @@ func main() {
 	u("RegisterClassExW", uintptr(unsafe.Pointer(&c)))
 	a.main, a.panel, a.bubble = a.window("TokenCatMain", 0), a.window("TokenCatCard", 0), a.window("TokenCatCard", 0x08000000)
 	if a.main == 0 || a.panel == 0 {
-		ask(appName(), "창을 만들지 못했습니다.", 0x10)
+		ask(appName(), "창을 만들 수 없습니다.", 0x10)
 		return
 	}
 	u("SetWindowTextW", a.main, wide("TokenCat "+version)) // nobody sees it but another copy, which reads the version here

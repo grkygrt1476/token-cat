@@ -83,7 +83,7 @@ func readReleases(b []byte, repo string) ([]Edition, error) {
 		} `json:"assets"`
 	}
 	if err := json.Unmarshal(b, &raw); err != nil {
-		return nil, errors.New("깃허브의 답을 읽지 못했습니다")
+		return nil, errors.New("GitHub 응답 오류")
 	}
 	var out []Edition
 	for _, r := range raw {

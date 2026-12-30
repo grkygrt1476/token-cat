@@ -4,6 +4,7 @@ import (
 	_ "embed"
 	"errors"
 	"fmt"
+	"math"
 	"strconv"
 	"strings"
 )
@@ -48,7 +49,7 @@ func hexColor(s string) (rgb, bool) {
 // readPet reads a pet's text. It forgives what assistants often add or miss (code fences, words around it, a dot too few at a line's
 // end), and says in plain words what it cannot make out.
 func readPet(text string) (*Pet, error) {
-	p := &Pet{Name: tr("내 그림"), FPS: 6, Colors: map[byte]rgb{}}
+	p := &Pet{Name: tr("내 캐릭터"), FPS: 6, Colors: map[byte]rgb{}}
 	var kinds []bool // true: a picture of the rest
 	var pics [][]string
 	open := false
@@ -76,7 +77,7 @@ func readPet(text string) (*Pet, error) {
 			if c, ok := hexColor(strings.Fields(val + " x")[0]); ok {
 				p.Colors[key[0]] = c
 			} else if !strings.EqualFold(val, "none") {
-				return nil, fmt.Errorf(tr("‘%s’의 색을 읽지 못했습니다: %s"), key, val)
+				return nil, fmt.Errorf(tr("‘%s’의 색상 값이 올바르지 않습니다: %s"), key, val)
 			}
 			continue
 		}
@@ -104,7 +105,7 @@ func readPet(text string) (*Pet, error) {
 		}
 	}
 	if len(pics) == 0 {
-		return nil, errors.New(tr("그림이 없습니다. PET 1로 시작하는 글 전체를 복사했는지 확인해 주세요."))
+		return nil, errors.New(tr("캐릭터 데이터를 찾을 수 없습니다. PET 1부터 전체를 복사했는지 확인해 주세요."))
 	}
 	if p.W == 0 || p.H == 0 { // not said: as large as the first picture
 		p.H = len(pics[0])
@@ -113,28 +114,28 @@ func readPet(text string) (*Pet, error) {
 		}
 	}
 	if p.W < 4 || p.H < 4 || p.W > petMost || p.H > petMost {
-		return nil, fmt.Errorf(tr("크기가 %dx%d입니다. 가로와 세로는 4에서 %d 사이여야 합니다."), p.W, p.H, petMost)
+		return nil, fmt.Errorf(tr("지원하지 않는 크기입니다: %dx%d (가로·세로 4~%d)"), p.W, p.H, petMost)
 	}
 	if len(p.Colors) == 0 {
-		return nil, errors.New(tr("색이 하나도 없습니다. ‘K = #2A2320’ 같은 줄이 필요합니다."))
+		return nil, errors.New(tr("색상 정보가 없습니다. 예: K = #2A2320"))
 	}
 	if len(pics) > 40 {
-		return nil, fmt.Errorf(tr("그림이 %d개입니다. 40개까지 넣을 수 있습니다."), len(pics))
+		return nil, fmt.Errorf(tr("프레임이 %d개입니다. 최대 40개까지 지원합니다."), len(pics))
 	}
 	for i, pic := range pics {
 		if n := len(pic); n > p.H { // a closing remark after the last picture is not part of it
 			pic = pic[:p.H]
 		} else if n < p.H {
-			return nil, fmt.Errorf(tr("%d번째 그림이 %d줄입니다. %d줄이어야 합니다."), i+1, n, p.H)
+			return nil, fmt.Errorf(tr("프레임 %d: %d줄입니다. %d줄이어야 합니다."), i+1, n, p.H)
 		}
 		for j, l := range pic {
 			for k := 0; k < len(l); k++ {
 				if _, ok := p.Colors[l[k]]; !ok && l[k] != '.' {
-					return nil, fmt.Errorf(tr("%d번째 그림 %d번째 줄에 색을 정하지 않은 글자가 있습니다: %s"), i+1, j+1, l)
+					return nil, fmt.Errorf(tr("프레임 %d, %d번째 줄: 정의되지 않은 색상 문자가 있습니다: %s"), i+1, j+1, l)
 				}
 			}
 			if d := len(l) - p.W; d > 2 || d < -2 {
-				return nil, fmt.Errorf(tr("%d번째 그림 %d번째 줄이 %d칸입니다. %d칸이어야 합니다."), i+1, j+1, len(l), p.W)
+				return nil, fmt.Errorf(tr("프레임 %d, %d번째 줄: %d칸입니다. %d칸이어야 합니다."), i+1, j+1, len(l), p.W)
 			} else if d > 0 {
 				l = l[:p.W]
 			}
@@ -193,13 +194,85 @@ func (p *Pet) pose(beat, room int) (pic []string, x int, back bool) {
 // Box is a place in a picture, in whole pixels.
 type Box struct{ X, Y, W, H int }
 
+// stands gives the pet's left and right ends and its top, in whole pixels.
+func (p *Pet) stands(b Box, beat int) (left, right, top int) {
+	d := p.dot(b)
+	_, x, _ := p.pose(beat, b.W/d)
+	left = b.X + (b.W%d)/2 + x*d
+	return left, left + p.W*d, b.Y + b.H - p.H*d
+}
+
+// whatToSay is what the pet says when a later version can be had.
+const whatToSay = "update!"
+
+const tellW = 41.0
+
+// tell draws the pet's words in a balloon inside a place this wide. Its tail points down (0), left (-1) or right (1).
+func tell(p pen, l Look, x, y, wide float64, tail int) {
+	u := p.k
+	w, h := math.Min(tellW*u, wide), (tellH-3)*u
+	x += (wide - w) / 2
+	p.c.box(x, y, w, h, h*.42, l.ink(), 1)
+	for i := 0.0; i < 3.5*u; i++ { // the tail, line by line
+		half := 2.6 * u * (1 - i/(3.5*u))
+		switch tail {
+		case 0:
+			p.c.box(x+w/2-half, y+h-1+i, half*2, 1, 0, l.ink(), 1)
+		case -1:
+			p.c.box(x+1-i, y+h*.55-half, 1, half*2, 0, l.ink(), 1)
+		case 1:
+			p.c.box(x+w-2+i, y+h*.55-half, 1, half*2, 0, l.ink(), 1)
+		}
+	}
+	p.text(whatToSay, x+w/2, y+h/2-.3*u, 8*u, true, l.card(), 1, 1)
+}
+
+// balloons are the pet's words for a place where it walks: one to stand right of it, one to stand left of it.
+func balloons(l Look, t Texter, u float64) (b [2]*Canvas) {
+	for i, tail := range []int{-1, 1} {
+		c := newCanvas(int(math.Ceil((tellW+7)*u)), int(math.Ceil(tellH*u)))
+		tell(pen{c, t, u}, l, 3.5*u, u, tellW*u, tail)
+		b[i] = c
+	}
+	return
+}
+
+// says lays the balloon beside the pet: before its face, or behind it where there is no room.
+func (p *Pet) says(c *Canvas, b Box, beat int, words [2]*Canvas) {
+	left, right, top := p.stands(b, beat)
+	_, _, back := p.pose(beat, b.W/p.dot(b))
+	x, w := right, words[0]
+	if fits := left-words[1].W >= b.X; fits && (back || x+w.W > b.X+b.W) {
+		x, w = left-words[1].W, words[1]
+	}
+	c.lay(w, min(x, b.X+b.W-w.W), max(b.Y, top)) // a wide pet has it over its end
+}
+
+// lay puts a picture on this one.
+func (c *Canvas) lay(top *Canvas, x, y int) {
+	for j := 0; j < top.H; j++ {
+		for i := 0; i < top.W; i++ {
+			px, py := x+i, y+j
+			if px < 0 || py < 0 || px >= c.W || py >= c.H {
+				continue
+			}
+			q, g := top.Pix[(j*top.W+i)*4:], c.Pix[(py*c.W+px)*4:]
+			if a := float64(q[3]); a > 0 {
+				for k := 0; k < 4; k++ {
+					g[k] = uint8(math.Min(255, float64(q[k])+float64(g[k])*(1-a/255)+.5))
+				}
+			}
+		}
+	}
+}
+
 // dot is how many pixels one dot of the pet takes in a box.
 func (p *Pet) dot(b Box) int { return max(1, min(b.H/p.H, b.W/p.W)) }
 
 func (p *Pet) draw(c *Canvas, b Box, beat int) {
 	d := p.dot(b)
-	pic, x, back := p.pose(beat, b.W/d)
-	left, top := b.X+(b.W%d)/2+x*d, b.Y+b.H-p.H*d
+	pic, _, back := p.pose(beat, b.W/d)
+	left, _, top := p.stands(b, beat)
 	for j, l := range pic {
 		for i := 0; i < len(l); i++ {
 			col, ok := p.Colors[l[i]]

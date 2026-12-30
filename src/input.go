@@ -175,7 +175,7 @@ func (a *app) keep(key string, change func(*Kept)) {
 func (a *app) pasteUsage(key string) {
 	ms := pageMeters(a.copied(), (&Kept{}).usual(key), time.Now())
 	if len(ms) == 0 {
-		ask(appName(), "복사한 글에서 사용량을 찾지 못했습니다.\n\n사용량 페이지에서 Ctrl+A, Ctrl+C로 전체를 복사한 다음 다시 눌러 주세요.\n그래도 안 되면 막대를 눌러 직접 맞출 수 있습니다.", 0x40)
+		ask(appName(), "클립보드에서 사용량을 찾을 수 없습니다.\n\n사용량 페이지에서 전체 복사(Ctrl+A, Ctrl+C) 후 다시 시도해 주세요.\n막대를 클릭해 직접 설정할 수도 있습니다.", 0x40)
 		return
 	}
 	a.keep(key, func(k *Kept) { k.Meters, k.At = ms, time.Now() })
@@ -200,12 +200,12 @@ func (a *app) askReset(key string, i int) {
 		if d%7 == 1 && d > 1 {
 			flags = 0x20
 		}
-		u("AppendMenuW", month, flags, uintptr(100+d), wide(fmt.Sprintf(tr("매달 %d일"), d)))
+		u("AppendMenuW", month, flags, uintptr(100+d), wide(fmt.Sprintf(tr("매월 %d일"), d)))
 	}
 	u("AppendMenuW", m, 0x10, week, wide(tr("매주")))
-	u("AppendMenuW", m, 0x10, month, wide(tr("매달")))
+	u("AppendMenuW", m, 0x10, month, wide(tr("매월")))
 	u("AppendMenuW", m, 0, 200, wide(tr("5시간마다 (지금부터)")))
-	u("AppendMenuW", m, 0, 201, wide(tr("정하지 않음")))
+	u("AppendMenuW", m, 0, 201, wide(tr("설정 안 함")))
 	id := a.pick(m)
 	if id == 0 {
 		return
@@ -311,8 +311,8 @@ func (a *app) pastePet() {
 	text := a.copied()
 	p, err := readPet(text)
 	if err != nil {
-		if ask("그림 넣기", err.Error()+"\n\n"+tr("GPT나 Claude에게 고쳐 달라고 할 말을 복사할까요?"), 0x24) == 6 {
-			a.copyOut(fmt.Sprintf(tr("네가 만든 도트 그림에 문제가 있어. %s\n같은 형식으로 고쳐서, PET 1부터 끝까지 코드 블록 하나로 다시 보내 줘."), err.Error()))
+		if ask("캐릭터 추가", err.Error()+"\n\n"+tr("AI에게 보낼 수정 요청을 복사할까요?"), 0x24) == 6 {
+			a.copyOut(fmt.Sprintf(tr("방금 만든 픽셀 아트에 오류가 있어. %s\n같은 형식으로 수정해서 PET 1부터 끝까지 코드 블록 하나로 다시 보내 줘."), err.Error()))
 		}
 		return
 	}
@@ -323,14 +323,14 @@ func (a *app) pastePet() {
 		return r
 	}, p.Name))
 	if name == "" || name == "off" {
-		name = tr("내 그림")
+		name = tr("내 캐릭터")
 	}
 	if os.WriteFile(filepath.Join(petDir(), name+".txt"), []byte(text), 0o600) != nil {
-		ask("그림 넣기", "파일을 저장하지 못했습니다.", 0x30)
+		ask("캐릭터 추가", "파일을 저장할 수 없습니다.", 0x30)
 		return
 	}
 	a.setPet(name)
-	a.say(fmt.Sprintf(tr("‘%s’ 넣었습니다"), p.Name), "그림을 누르면 바꾸거나 끌 수 있습니다")
+	a.say(fmt.Sprintf(tr("‘%s’ 추가 완료"), p.Name), "캐릭터를 클릭해 변경하거나 숨길 수 있습니다")
 }
 
 // petMenu fills a menu with what can be done about the animal; petChoice does it.
@@ -347,11 +347,11 @@ func (a *app) petMenu(m uintptr) {
 	for i, n := range a.petList {
 		add(300+i, n, a.set.Pet == n)
 	}
-	add(291, "끄기", a.set.Pet == "off")
+	add(291, "숨기기", a.set.Pet == "off")
 	u("AppendMenuW", m, 0x800, 0, 0)
-	add(292, "① GPT·Claude에게 줄 지시문 복사", false)
-	add(293, "② 받은 그림 넣기 (복사한 다음 누르기)", false)
-	add(294, "그림 폴더 열기", false)
+	add(292, "AI 프롬프트 복사", false)
+	add(293, "클립보드에서 추가", false)
+	add(294, "캐릭터 폴더 열기", false)
 }
 
 func (a *app) petChoice(id int) {
@@ -362,7 +362,7 @@ func (a *app) petChoice(id int) {
 		a.setPet("off")
 	case id == 292:
 		if a.copyOut(promptNow()) {
-			a.say("지시문을 복사했습니다", "GPT나 Claude에 붙여넣고 원하는 그림을 적으세요")
+			a.say("프롬프트를 복사했습니다", "ChatGPT나 Claude에 붙여넣고 원하는 캐릭터를 입력하세요")
 		}
 	case id == 293:
 		a.pastePet()

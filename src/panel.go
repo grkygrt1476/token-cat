@@ -25,27 +25,27 @@ func hit(spots []Spot, x, y float64) string {
 func stateLine(s *Service) (string, string) {
 	switch s.State {
 	case "missing":
-		return "아직 연결되지 않았습니다", "연결"
+		return "연결되지 않음", "연결"
 	case "login":
 		return "로그인이 필요합니다", "로그인"
 	case "connecting":
-		return "열린 창과 브라우저에서 로그인하세요", ""
+		return "브라우저에서 로그인을 완료해 주세요", ""
 	case "error":
-		return s.Why, "다시"
+		return s.Why, "다시 시도"
 	}
-	return "읽는 중입니다", ""
+	return "불러오는 중…", ""
 }
 
 // ago says when the numbers were read, or put in by hand.
 func ago(t, now time.Time, hand bool) string {
 	d := now.Sub(t)
-	words := []string{"방금 읽음", "%d분 전 읽음", "%d시간 전 읽음", "%d일 전 읽음"}
+	words := []string{"방금 전", "%d분 전", "%d시간 전", "%d일 전"}
 	if hand {
-		words = []string{"방금 넣음", "%d분 전 넣음", "%d시간 전 넣음", "%d일 전 넣음"}
+		words = []string{"방금 입력", "%d분 전 입력", "%d시간 전 입력", "%d일 전 입력"}
 	}
 	switch {
 	case t.IsZero():
-		return tr("아직 읽지 못함")
+		return tr("데이터 없음")
 	case d < time.Minute:
 		return tr(words[0])
 	case d < time.Hour:
@@ -59,42 +59,44 @@ func ago(t, now time.Time, hand bool) string {
 // tipOf is a sign's name, shown while the pointer is on it.
 func tipOf(l Look, do string) string {
 	if do == "s:" {
-		return "전체 보기"
+		return "대시보드 열기"
 	}
 	do, _, _ = strings.Cut(do, ":")
 	switch do {
 	case "hide":
-		return "넣어두기"
+		return "트레이로 최소화"
 	case "theme":
-		return "밝게/어둡게 바꾸기"
+		return "라이트/다크 모드 전환"
 	case "fade":
 		return "투명도"
 	case "menu":
-		return "메뉴"
+		return "설정"
 	case "pc?":
 		if len(l.Gauges) > 0 {
 			return "CPU·RAM 숨기기"
 		}
-		return "CPU·RAM 보이기"
+		return "CPU·RAM 표시"
 	case "refresh":
 		return "새로고침"
+	case "add":
+		return "항목 추가"
 	case "takeoff":
 		if l.Float {
-			return "작업 표시줄에 붙이기"
+			return "작업 표시줄에 고정"
 		}
-		return "떼어내기"
+		return "창으로 분리"
 	case "page":
 		return "사용량 페이지 열기"
 	case "paste":
-		return "복사한 내용 넣기"
+		return "붙여넣기"
 	case "name":
 		return "이름 바꾸기"
 	case "ver":
 		return fmt.Sprintf(tr("새 버전 %s"), l.New)
 	case "set":
-		return "눌러서 맞추기"
+		return "사용량 설정"
 	case "when":
-		return "리셋 날짜 정하기"
+		return "리셋 날짜 설정"
 	}
 	return ""
 }
@@ -144,6 +146,7 @@ func (s *sheet) signs(y float64, words string, list ...string) {
 		if name == "takeoff" && !s.l.Float {
 			name = "float"
 		}
+		name = strings.TrimSuffix(name, "?")
 		if s.draw {
 			s.icon(name, x, y, s.l.ink(), a)
 		}
@@ -221,14 +224,18 @@ func drawPanel(l Look, t Texter, u float64, first bool, only string) (*Canvas, [
 		switch only {
 		case "":
 			s.put("토큰캣", 16, y+9, 14, true, 1, 0)
-			s.signs(y+9, ago(last, l.Now, false), "takeoff", "refresh")
+			s.signs(y+9, ago(last, l.Now, false), "takeoff", "refresh", "add")
 			y += 27
 		case "pc":
-			s.put("이 컴퓨터", 16, y+9, 14, true, 1, 0)
+			s.put("시스템", 16, y+9, 14, true, 1, 0)
+			keep := s.l.New
+			s.l.New = ""
+			s.signs(y+9, "", "pc?")
+			s.l.New = keep
 			y += 18
 		}
 		if first {
-			s.put("쓰는 서비스의 ‘연결’을 누르면 로그인 창이 열립니다.", 16, y+5, 11.5, false, .8, 0)
+			s.put("사용 중인 서비스를 연결해 주세요.", 16, y+5, 11.5, false, .8, 0)
 			y += 20
 		}
 		for _, v := range list {
@@ -291,7 +298,7 @@ func (s *sheet) service(v *Service, y float64, alone bool) float64 {
 				list = []string{"paste:own", "name:own"}
 			}
 		}
-		words := "직접 넣는 곳"
+		words := "직접 입력"
 		if v.State == "ok" {
 			words = ago(v.At, s.l.Now, true)
 		}
@@ -300,7 +307,7 @@ func (s *sheet) service(v *Service, y float64, alone bool) float64 {
 		}
 		s.signs(y+9, words, list...)
 	} else if alone {
-		s.signs(y+9, ago(v.At, s.l.Now, false), "takeoff", "refresh")
+		s.signs(y+9, ago(v.At, s.l.Now, false), "takeoff", "refresh", "add")
 	}
 	y += 23
 	if alone {
@@ -335,22 +342,22 @@ func (s *sheet) service(v *Service, y float64, alone bool) float64 {
 		}
 		line := m.resetLine(s.l.Now)
 		if at, ok := m.runsOut(s.l.Now); ok {
-			line += "  ·  " + fmt.Sprintf(tr("%s쯤 소진"), dayClock(at, s.l.Now))
+			line = fmt.Sprintf(tr("%s 리셋 · %s"), until(m.Reset, s.l.Now), shortDay(m.Reset, s.l.Now)) + "  ·  " + fmt.Sprintf(tr("%s 소진 예상"), shortDay(at, s.l.Now))
 		}
 		if v.Hand {
 			if m.Reset.IsZero() {
-				line = "눌러서 리셋 날짜 정하기"
+				line = "클릭하여 리셋 날짜 설정"
 			}
 			s.spot(24, y+10, wide-34, 15, fmt.Sprintf("set:%s:%d", v.Key, i))
 			s.spot(24, y+25, wide-34, 15, fmt.Sprintf("when:%s:%d", v.Key, i))
 		}
-		s.put(line, 30, y+31, 10.5, false, .62, 0)
+		s.put(fitText(s.t, tr(line), 10.5*s.k, (wide-42)*s.k), 30, y+31, 10.5, false, .62, 0)
 		y += 43
 	}
 	if v.Hand && v.State != "ok" && alone {
-		how := []string{"공식으로 읽는 방법이 없어 직접 넣습니다.", "지구본으로 페이지를 열고, 전체 복사(Ctrl+A, C)한 다음", "클립보드 아이콘을 누르세요. 막대를 눌러 맞춰도 됩니다."}
+		how := []string{"자동 조회를 지원하지 않는 서비스입니다.", "사용량 페이지에서 전체 복사(Ctrl+A, Ctrl+C) 후", "붙여넣기 버튼을 누르거나 막대를 클릭해 설정하세요."}
 		if v.Key == "own" && v.Page == "" {
-			how[1] = "연필로 이름을 정하고, 사용량을 복사한 다음"
+			how[1] = "이름을 설정하고 사용량 텍스트를 복사한 후"
 		}
 		for _, line := range how {
 			s.put(line, 30, y+6, 11, false, .72, 0)
@@ -367,7 +374,7 @@ func drawVersions(l Look, t Texter, u float64, list []Edition, now, open, say st
 	return layOut(l, t, u, func(s *sheet) float64 {
 		const wide = panelWide
 		y := 13.0
-		s.put("버전", 16, y+9, 14, true, 1, 0)
+		s.put("버전 기록", 16, y+9, 14, true, 1, 0)
 		keep := l.New
 		s.l.New = "" // the list says it better
 		s.signs(y+9, say, "check")
@@ -382,7 +389,7 @@ func drawVersions(l Look, t Texter, u float64, list []Edition, now, open, say st
 			if on {
 				notes = wrap(t, ownNotes(e.Notes), 11*u, (wide-64)*u, 8)
 				if len(notes) == 0 {
-					notes = []string{tr("적어 둔 내용이 없습니다")}
+					notes = []string{tr("변경 사항 없음")}
 				}
 			}
 			high := 32.0
@@ -411,7 +418,7 @@ func drawVersions(l Look, t Texter, u float64, list []Edition, now, open, say st
 			x := 38 + s.wide(e.Num, 13, true) + 8
 			switch {
 			case run:
-				s.put("지금 쓰는 버전", x, top+14.5, 11, false, .75, 0)
+				s.put("현재 버전", x, top+14.5, 11, false, .75, 0)
 			case newer(e.Num, now):
 				s.fill(x, top+7, 30, 14, 5, green, 1)
 				if s.draw {
@@ -429,12 +436,12 @@ func drawVersions(l Look, t Texter, u float64, list []Edition, now, open, say st
 					yy += 16
 				}
 				if !run {
-					word := "이 버전으로 되돌리기"
+					word := "이 버전으로 복원"
 					if newer(e.Num, now) {
-						word = "이 버전으로 업데이트"
+						word = "업데이트"
 					}
 					if busy {
-						word = "바꾸는 중"
+						word = "적용 중…"
 					}
 					s.button(38, yy+2, wide-62, 26, word, "use:"+e.Num, blue, true)
 				}
@@ -443,10 +450,10 @@ func drawVersions(l Look, t Texter, u float64, list []Edition, now, open, say st
 		}
 		if len(list) > many {
 			if from > 0 {
-				s.button(16, y+2, 60, 24, "위로", "page-", blue, false)
+				s.button(16, y+2, 60, 24, "이전", "page-", blue, false)
 			}
 			if from+many < len(list) {
-				s.button(wide-76, y+2, 60, 24, "아래로", "page+", blue, false)
+				s.button(wide-76, y+2, 60, 24, "다음", "page+", blue, false)
 			}
 			y += 32
 		}
