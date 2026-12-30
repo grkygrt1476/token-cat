@@ -4,6 +4,7 @@ package main
 
 import (
 	"errors"
+	"os/exec"
 	"sync"
 	"syscall"
 	"unsafe"
@@ -67,12 +68,6 @@ func b2u(b bool) uintptr {
 	return 0
 }
 
-type rect struct{ L, T, R, B int32 }
-
-func (r rect) w() int { return int(r.R - r.L) }
-func (r rect) h() int { return int(r.B - r.T) }
-
-type point struct{ X, Y int32 }
 type size struct{ W, H int32 }
 type msg struct {
 	Hwnd    uintptr
@@ -330,3 +325,62 @@ func workAreaAt(p point) rect {
 	}
 	return m.Work
 }
+
+/* ---------- what every system gives under the same names ---------- */
+
+func cursor() (p point) { u("GetCursorPos", uintptr(unsafe.Pointer(&p))); return }
+func hide(h uintptr)    { u("ShowWindow", h, 0) }
+
+// reveal shows a window without giving it the keyboard.
+func reveal(h uintptr) {
+	if u("IsWindowVisible", h) == 0 {
+		u("ShowWindow", h, 8)
+	}
+}
+func screenOf(h uintptr) rect { return monitorOf(h).All }
+func screens() int            { return int(u("GetSystemMetrics", 80)) }
+func systemKorean() bool      { return call(kernel32, "GetUserDefaultUILanguage")&0x3FF == 0x12 }
+
+func front(h uintptr) {
+	u("ShowWindow", h, 5)
+	u("SetForegroundWindow", h)
+}
+
+func moveTo(h uintptr, x, y int) { u("SetWindowPos", h, 0, uintptr(x), uintptr(y), 0, 0, 0x15) }
+
+// carry moves what is being dragged, above everything.
+func carry(h uintptr, x, y int) {
+	u("SetWindowPos", h, ^uintptr(0), uintptr(x), uintptr(y), 0, 0, 0x11)
+}
+
+func letGo() { u("ReleaseCapture") }
+
+func newMenu() uintptr { return u("CreatePopupMenu") }
+
+func addItem(m uintptr, id int, text string, on bool) {
+	u("AppendMenuW", m, b2u(on)*8, uintptr(id), wide(text))
+}
+
+func addLine(m uintptr) { u("AppendMenuW", m, 0x800, 0, 0) }
+
+func addUnder(m uintptr, text string) uintptr {
+	n := newMenu()
+	u("AppendMenuW", m, 0x10, n, wide(text))
+	return n
+}
+
+func openFolder(dir string) { call(shell32, "ShellExecuteW", 0, wide("open"), wide(dir), 0, 0, 1) }
+func openText(file string)  { exec.Command("notepad.exe", file).Start() }
+
+func (a *app) wake(m uint32, what int) { u("PostMessageW", a.main, uintptr(m), uintptr(what), 0) }
+func (a *app) quit()                   { u("DestroyWindow", a.main) }
+
+func (a *app) petTimer(fps int) {
+	if u("KillTimer", a.main, 5); fps > 0 {
+		u("SetTimer", a.main, 5, uintptr(1000/fps), 0)
+	}
+}
+
+func startsItself() bool { return startsWithWindows() != "" }
+
+func (a *app) openWindow(bool) {} // the Mac only

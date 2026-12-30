@@ -66,6 +66,9 @@ func ownNotes(s string) string {
 	return strings.TrimSpace(ko)
 }
 
+// assetEnd is how the name of this system's file ends among a release's files.
+var assetEnd = ".exe"
+
 // readReleases takes GitHub's list of a repository's releases. A program file counts only when it lies in that repository's own
 // releases and GitHub gives its SHA-256, so that a download can be checked.
 func readReleases(b []byte, repo string) ([]Edition, error) {
@@ -93,7 +96,7 @@ func readReleases(b []byte, repo string) ([]Edition, error) {
 		}
 		for _, x := range r.Assets {
 			d := strings.ToLower(strings.TrimPrefix(x.Digest, "sha256:"))
-			if strings.HasSuffix(strings.ToLower(x.Name), ".exe") && len(d) == 64 && strings.HasPrefix(x.URL, "https://github.com/"+repo+"/releases/download/") {
+			if strings.HasSuffix(strings.ToLower(x.Name), assetEnd) && len(d) == 64 && strings.HasPrefix(x.URL, "https://github.com/"+repo+"/releases/download/") {
 				e.URL, e.Digest, e.Size = x.URL, d, x.Size
 				break
 			}

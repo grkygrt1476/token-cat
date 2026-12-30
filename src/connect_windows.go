@@ -1,0 +1,81 @@
+//go:build windows
+
+package main
+
+import (
+	"context"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"syscall"
+)
+
+// The numbers come from each service's own official program, asked the way its own window asks.
+// Nothing here opens, copies or sends a password, a cookie or a sign-in token.
+
+func program(key string) string {
+	local := os.Getenv("LOCALAPPDATA")
+	switch key {
+	case "claude":
+		return firstFile(home(".local", "bin", "claude.exe"), filepath.Join(local, "Microsoft", "WinGet", "Links", "claude.exe"), onPath("claude"))
+	case "codex":
+		return firstFile(newest(home(".codex", "packages", "standalone", "releases", "*", "bin", "codex.exe")), newest(home(".codex", "packages", "standalone", "releases", "*", "codex.exe")),
+			filepath.Join(local, "Programs", "OpenAI", "Codex", "bin", "codex.exe"), onPath("codex"))
+	case "grok":
+		return firstFile(home(".grok", "bin", "grok.exe"), onPath("grok"))
+	case "gemini":
+		return firstFile(filepath.Join(local, "agy", "bin", "agy.exe"), onPath("agy"))
+	case "copilot":
+		p := onPath("copilot")
+		if low := strings.ToLower(p); strings.Contains(low, "copilotcli") || strings.Contains(low, "copilot-chat") {
+			p = "" // VS Code's stand-in, which only offers to install the real one
+		}
+		return firstFile(filepath.Join(local, "Microsoft", "WinGet", "Links", "copilot.exe"), newest(filepath.Join(local, "Microsoft", "WinGet", "Packages", "GitHub.Copilot_*", "copilot.exe")), p)
+	}
+	return ""
+}
+
+func quiet(ctx context.Context, name string, args ...string) *exec.Cmd {
+	c := exec.CommandContext(ctx, name, args...)
+	c.Dir = home()
+	c.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: 0x08000000} // no console window
+	return c
+}
+
+// connectScript is what the visible window runs: the service's own installer when its program is missing, then its own sign-in, which opens the browser.
+func connectScript(key string, install bool) string {
+	type way struct{ name, get, find, login string }
+	w := map[string]way{
+		"claude": {"Claude", "irm https://claude.ai/install.ps1 | iex", "$p=$HOME+'\\.local\\bin\\claude.exe'", "auth login"},
+		"codex":  {"Codex", "$env:CODEX_NON_INTERACTIVE='1'; irm https://chatgpt.com/codex/install.ps1 | iex", "$p=(Get-ChildItem ($HOME+'\\.codex\\packages\\standalone\\releases\\*\\bin\\codex.exe') -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1).FullName", "login"},
+		"grok":   {"Grok", "irm https://x.ai/cli/install.ps1 | iex", "$p=$HOME+'\\.grok\\bin\\grok.exe'", "login"},
+		"gemini": {"Gemini", "irm https://antigravity.google/cli/install.ps1 | iex", "$p=$env:LOCALAPPDATA+'\\agy\\bin\\agy.exe'", ""},
+		"copilot": {"GitHub Copilot", "winget install --id GitHub.Copilot -e --source winget",
+			"$p=(Get-ChildItem ($env:LOCALAPPDATA+'\\Microsoft\\WinGet\\Links\\copilot.exe'),($env:LOCALAPPDATA+'\\Microsoft\\WinGet\\Packages\\GitHub.Copilot_*\\copilot.exe') -ErrorAction SilentlyContinue | Select-Object -First 1).FullName", "login"},
+	}[key]
+	quote := func(s string) string { return "'" + strings.ReplaceAll(s, "'", "''") + "'" }
+	s := []string{"$Host.UI.RawUI.WindowTitle=" + quote(fmt.Sprintf(tr("%s 연결"), w.name)), "Write-Host " + quote(fmt.Sprintf(tr("%s 연결"), w.name))}
+	if install {
+		s = append(s, "Write-Host "+quote(tr("공식 프로그램을 설치하는 중입니다. 1~2분 정도 걸릴 수 있습니다.")), w.get, w.find)
+	} else {
+		s = append(s, "$p="+quote(program(key)))
+	}
+	tell, bare := "브라우저에서 로그인을 완료해 주세요.", key
+	if key == "gemini" { // it has no sign-in command of its own: it asks when it is opened
+		tell, bare = "Antigravity가 열리면 Google 계정으로 로그인해 주세요. 로그인 후 입력창이 나타나면 이 창을 닫아 주세요.", "agy"
+	}
+	s = append(s,
+		"if(-not $p -or -not (Test-Path $p)){$p="+quote(bare)+"}",
+		"Write-Host "+quote(tr(tell)),
+		"& $p "+w.login,
+		"Write-Host ''", "Write-Host "+quote(tr("완료되었습니다. 이 창을 닫아도 됩니다.")), "Start-Sleep -Seconds 4")
+	return strings.Join(s, "; ")
+}
+
+// runConnect opens a window of its own for the script, so everything that happens can be seen, and waits until it closes.
+func runConnect(key string, install bool) error {
+	shell := filepath.Join(os.Getenv("SystemRoot"), "System32", "WindowsPowerShell", "v1.0", "powershell.exe")
+	return runVisible(shell, `-NoProfile -Command "`+connectScript(key, install)+`"`, home())
+}

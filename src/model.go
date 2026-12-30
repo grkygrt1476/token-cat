@@ -42,7 +42,7 @@ func newServices() []*Service {
 		{Key: "codex", Name: "Codex", Color: rgb{0x6B, 0x7F, 0xE8}, Page: "https://chatgpt.com/codex/settings/usage", Tool: "Codex", Site: "chatgpt.com"},
 		{Key: "claude", Name: "Claude", Color: rgb{0xD9, 0x77, 0x57}, Page: "https://claude.ai/settings/usage", Tool: "Claude Code", Site: "claude.ai"},
 		{Key: "gemini", Name: "Gemini", Color: rgb{0x38, 0xB2, 0xE8}, Page: "https://antigravity.google/docs/cli/commands/usage", Tool: "Antigravity CLI", Site: "antigravity.google"},
-		{Key: "copilot", Name: "Copilot", Color: rgb{0x5F, 0xBF, 0x6A}, Page: "https://github.com/settings/copilot", Tool: "GitHub Copilot CLI", Site: "winget (GitHub)"},
+		{Key: "copilot", Name: "Copilot", Color: rgb{0x5F, 0xBF, 0x6A}, Page: "https://github.com/settings/copilot", Tool: "GitHub Copilot CLI", Site: either("winget (GitHub)", "gh.io (GitHub)")},
 		{Key: "perplexity", Name: "Pplx", Full: "Perplexity", Color: rgb{0x1F, 0xB2, 0xA6}, Page: "https://www.perplexity.ai/settings/account", Hand: true},
 		{Key: "grok", Name: "Grok", Color: rgb{0xA7, 0x8B, 0xFA}, Page: "https://grok.com/dashboard/usage", Tool: "Grok Build", Site: "x.ai", Hint: "새 Cursor(Grok Build) 요금제와 한도를 공유합니다"},
 		{Key: "cursor", Name: "Cursor", Color: rgb{0x8F, 0x9B, 0xAD}, Page: "https://cursor.com/dashboard/spending", Hand: true, Hint: "기존 Cursor 요금제용 · 새 요금제는 Grok 한도 공유"},

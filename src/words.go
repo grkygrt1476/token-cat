@@ -2,6 +2,7 @@ package main
 
 import (
 	"regexp"
+	"runtime"
 	"strings"
 	"sync/atomic"
 )
@@ -19,6 +20,16 @@ func tr(s string) string {
 	}
 	return s
 }
+
+// either is the word for Windows, or the one for the Mac.
+func either(win, mac string) string {
+	if onMac {
+		return mac
+	}
+	return win
+}
+
+var onMac = runtime.GOOS == "darwin"
 
 func appName() string { return tr("토큰캣") }
 
@@ -69,7 +80,7 @@ func whose(s *Service, label string) string {
 var english = map[string]string{
 	"토큰캣": "TokenCat",
 	// monitors
-	"주 모니터": "main monitor", "왼쪽 모니터": "left monitor", "오른쪽 모니터": "right monitor", "위쪽 모니터": "upper monitor", "아래쪽 모니터": "lower monitor",
+	"메뉴 막대": "menu bar", "창": "window", "주 모니터": "main monitor", "왼쪽 모니터": "left monitor", "오른쪽 모니터": "right monitor", "위쪽 모니터": "upper monitor", "아래쪽 모니터": "lower monitor",
 	// rings and the small window
 	"연결 필요": "not connected", "로그인 필요": "sign-in needed", "로그인 중": "signing in", "불러오기 실패": "failed to load", "입력 필요": "no data yet",
 	"%s 리셋": "resets %s", "새로고침 중": "refreshing", "불러오는 중": "loading", "표시할 데이터가 없습니다": "No data yet",
@@ -103,9 +114,9 @@ var english = map[string]string{
 	"연결되지 않음": "Not connected", "연결": "Connect", "로그인이 필요합니다": "Sign-in required", "로그인": "Sign in",
 	"브라우저에서 로그인을 완료해 주세요": "Complete the sign-in in your browser", "다시 시도": "Retry", "불러오는 중…": "Loading…",
 	// signs
-	"새로고침": "Refresh", "작업 표시줄에 고정": "Pin to taskbar", "창으로 분리": "Detach", "사용량 페이지 열기": "Open usage page", "붙여넣기": "Paste",
+	"새로고침": "Refresh", "작업 표시줄에 고정": "Pin to taskbar", "메뉴 막대에 고정": "Pin to menu bar", "앱을 응용 프로그램 폴더로 옮긴 뒤 다시 시도해 주세요.": "Move the app to the Applications folder and try again.", "창으로 분리": "Detach", "사용량 페이지 열기": "Open usage page", "붙여넣기": "Paste",
 	"이름 바꾸기": "Rename", "새 버전 %s": "New version %s", "사용량 설정": "Set usage", "리셋 날짜 설정": "Set reset date",
-	"트레이로 최소화": "Minimize to tray", "설정": "Settings", "항목 추가": "Add", "CPU·RAM 숨기기": "Hide CPU·RAM", "CPU·RAM 표시": "Show CPU·RAM", "너비 초기화": "Reset width",
+	"트레이로 최소화": "Minimize to tray", "창 닫기": "Close window", "설정": "Settings", "항목 추가": "Add", "CPU·RAM 숨기기": "Hide CPU·RAM", "CPU·RAM 표시": "Show CPU·RAM", "너비 초기화": "Reset width",
 	// the open card
 	"시스템": "System", "사용 중인 서비스를 연결해 주세요.": "Connect the services you use.", "직접 입력": "manual entry",
 	"클릭하여 리셋 날짜 설정": "Click to set the reset date", "자동 조회를 지원하지 않는 서비스입니다.": "This service can't be read automatically.",
@@ -139,6 +150,7 @@ var english = map[string]string{
 	"프레임이 %d개입니다. 최대 40개까지 지원합니다.": "%d frames found. Up to 40 are supported.", "프레임 %d: %d줄입니다. %d줄이어야 합니다.": "Frame %d has %d lines. Expected %d.",
 	"프레임 %d, %d번째 줄: 정의되지 않은 색상 문자가 있습니다: %s": "Frame %d, line %d has an undefined color letter: %s", "프레임 %d, %d번째 줄: %d칸입니다. %d칸이어야 합니다.": "Frame %d, line %d has %d characters. Expected %d.",
 	// messages
+	"창을 닫았습니다": "Window closed", "메뉴 막대의 캐릭터를 클릭하면 다시 표시됩니다": "Click the character in the menu bar to show it again", "확인": "OK", "취소": "Cancel",
 	"트레이로 최소화했습니다": "Minimized to tray", "트레이 아이콘을 클릭하면 다시 표시됩니다": "Click the tray icon to show it again", "마우스를 올리면 불투명하게 표시됩니다": "Turns opaque on hover",
 	"모든 모니터에서 위젯을 숨겼습니다.\n트레이 아이콘을 우클릭해 다시 표시할 수 있습니다.": "The widget is hidden on all monitors.\nRight-click the tray icon to show it again.", "이동할 빈 공간이 없습니다.": "No free space in that direction.",
 	"임시 폴더에서는 자동 실행을 설정할 수 없습니다.\n파일을 다른 폴더로 옮긴 뒤 다시 실행해 주세요.": "Auto-start can't be set from a temporary folder.\nMove the file to another folder and run it again.",
@@ -155,5 +167,5 @@ var english = map[string]string{
 	"보기 방식": "View", "자동": "Automatic", "링 + CPU·GPU·RAM": "Rings + CPU·GPU·RAM", "링": "Rings", "목록": "List", "숫자": "Numbers",
 	"라이트/다크 모드 전환": "Switch light/dark mode", "투명도": "Transparency", "위젯 숨기기": "Hide widget", "캐릭터": "Character", "버전 %s": "Version %s", "업데이트 가능 (%s)": "Update available (%s)",
 	"업데이트 알림": "Update notifications", "언어 · Language": "언어 · Language", "시스템 기본값": "System default", "한국어": "한국어",
-	"Windows 시작 시 자동 실행": "Launch at Windows startup", "로그 폴더 열기": "Open log folder", "종료": "Quit",
+	"Windows 시작 시 자동 실행": "Launch at Windows startup", "로그인 시 자동 실행": "Launch at login", "로그 폴더 열기": "Open log folder", "종료": "Quit",
 }

@@ -45,6 +45,30 @@ jobs:
         with:
           name: winget
           path: out/winget
+  mac:
+    needs: release
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v6
+        with:
+          go-version: stable
+          cache: false
+      - run: go -C src test ./...
+      - name: build and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          ./tools/mac/build.sh "${TAG#v}" "$GITHUB_REPOSITORY"
+          gh release upload "$TAG" out/TokenCat-mac.zip
+      - name: the line from the README
+        run: |
+          curl -fsSL "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/main/install.sh" | bash
+          sleep 8
+          pgrep -x TokenCat
+          test "$(defaults read /Applications/TokenCat.app/Contents/Info CFBundleShortVersionString)" = "${GITHUB_REF_NAME#v}"
   live:
     needs: release
     permissions:

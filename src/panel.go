@@ -64,7 +64,7 @@ func tipOf(l Look, do string) string {
 	do, _, _ = strings.Cut(do, ":")
 	switch do {
 	case "hide":
-		return "트레이로 최소화"
+		return either("트레이로 최소화", "창 닫기")
 	case "theme":
 		return "라이트/다크 모드 전환"
 	case "fade":
@@ -82,7 +82,7 @@ func tipOf(l Look, do string) string {
 		return "항목 추가"
 	case "takeoff":
 		if l.Float {
-			return "작업 표시줄에 고정"
+			return either("작업 표시줄에 고정", "메뉴 막대에 고정")
 		}
 		return "창으로 분리"
 	case "page":

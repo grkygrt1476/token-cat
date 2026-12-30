@@ -19,14 +19,6 @@ import (
 	"unsafe"
 )
 
-// repo is where new versions come from: the public releases of this GitHub repository. GitHub's own build puts the name of the
-// repository it runs in here, so a fork follows itself. The program only asks for the list and for files; it tells GitHub nothing.
-var repo = "grkygrt1476/token-cat"
-
-// notes is what this version brought, for the history.
-const notes = "· + 버튼으로 서비스 추가·제거\n· CPU·RAM 바로 숨기기\n· 업데이트가 있으면 캐릭터가 말풍선으로 알림\n· 캐릭터가 말풍선으로 한마디 (직접 추가 가능)\n· 시간대별 사용량을 칸에서 바로 확인\n· 메뉴 구성과 문구 개선" +
-	"\nEnglish\n· Add or remove services with the + button\n· Hide CPU·RAM in one click\n· Your character announces updates\n· Your character has things to say, and you can add lines\n· Hover over an hour to read its usage\n· Clearer menus and wording"
-
 const programFile = "TokenCat.exe"
 
 /* ---------- asking GitHub, with Windows' own web service: its proxy settings and certificates count ---------- */
@@ -35,8 +27,6 @@ var winhttp = syscall.NewLazyDLL("winhttp.dll")
 
 //go:uintptrescapes
 func web(name string, a ...uintptr) uintptr { return call(winhttp, name, a...) }
-
-var errNone = errors.New("404")
 
 // fetch gets one address over HTTPS and hands on what comes, up to a limit.
 func fetch(url string, most int64, to io.Writer) error {
@@ -97,31 +87,6 @@ func fetch(url string, most int64, to io.Writer) error {
 }
 
 /* ---------- the versions kept on this computer ---------- */
-
-func editionDir(num string) string { return filepath.Join(dataDir(), "versions", num) }
-
-func copyFile(from, to string) error {
-	in, err := os.Open(from)
-	if err != nil {
-		return err
-	}
-	defer in.Close()
-	out, err := os.Create(to)
-	if err != nil {
-		return err
-	}
-	if _, err = io.Copy(out, in); err == nil {
-		err = out.Close()
-	} else {
-		out.Close()
-	}
-	return err
-}
-
-func noteEdition(e Edition) {
-	b, _ := json.Marshal(e)
-	os.WriteFile(filepath.Join(editionDir(e.Num), "info.json"), b, 0o600)
-}
 
 // keepSelf puts a copy of this version aside, so that it can be gone back to, and clears away what is too old.
 func keepSelf() {
@@ -184,112 +149,9 @@ func keptEditions() (list []Edition) {
 
 /* ---------- the history window and the way from one version to another ---------- */
 
-type versions struct {
-	offered []Edition
-	list    []Edition
-	open    string
-	say     string
-	from    int
-	busy    bool
-	asked   time.Time
-	want    string // to be changed to, once it is here
-}
-
 func fromStore() bool {
 	var n uint32
 	return call(kernel32, "GetCurrentPackageFullName", uintptr(unsafe.Pointer(&n)), 0) == 122
-}
-
-// ask GitHub what there is. Quietly: a new version only shows as a small sign.
-func (a *app) lookForNew() {
-	a.mu.Lock()
-	if a.vers.busy || repo == "" || fromStore() {
-		a.mu.Unlock()
-		return
-	}
-	a.vers.busy, a.vers.say, a.vers.asked = true, "확인 중…", time.Now()
-	a.mu.Unlock()
-	go func() {
-		var b strings.Builder
-		say := "방금 확인함"
-		err := fetch("https://api.github.com/repos/"+repo+"/releases?per_page=30", 4<<20, &b)
-		var got []Edition
-		if err == nil {
-			got, err = readReleases([]byte(b.String()), repo)
-		}
-		if errors.Is(err, errNone) {
-			say = "배포된 버전 없음"
-		} else if err != nil {
-			say = err.Error()
-			logLine("버전 확인: " + say)
-		}
-		kept := keptEditions()
-		a.mu.Lock()
-		if err == nil {
-			a.vers.offered = got
-		}
-		a.vers.list = joinEditions(kept, a.vers.offered)
-		a.vers.busy, a.vers.say = false, say
-		a.mu.Unlock()
-		u("PostMessageW", a.main, msgScan, 0, 0)
-	}()
-}
-
-func (a *app) openVersions(s *strip) {
-	kept := keptEditions()
-	a.mu.Lock()
-	a.vers.list = joinEditions(kept, a.vers.offered)
-	a.vers.open, a.vers.from = freshest(a.vers.list, version), 0
-	stale := time.Since(a.vers.asked) > 2*time.Minute
-	if fromStore() {
-		a.vers.say = "Microsoft Store에서 업데이트"
-	}
-	a.mu.Unlock()
-	if stale && !a.set.Quiet {
-		a.lookForNew()
-	}
-	a.openPanel(s, "ver")
-}
-
-// use brings a version here if need be, checks it, and has the main thread change over.
-func (a *app) use(num string) {
-	if fromStore() {
-		return
-	}
-	a.mu.Lock()
-	var e *Edition
-	for i := range a.vers.list {
-		if a.vers.list[i].Num == num {
-			c := a.vers.list[i]
-			e = &c
-		}
-	}
-	if e == nil || a.vers.busy || num == version {
-		a.mu.Unlock()
-		return
-	}
-	a.vers.busy, a.vers.say = true, "다운로드 중…"
-	if e.Have {
-		a.vers.say = "적용 중…"
-	}
-	a.mu.Unlock()
-	a.redraw()
-	go func() {
-		err := error(nil)
-		if !e.Have {
-			err = bring(*e)
-		}
-		a.mu.Lock()
-		a.vers.busy = false
-		if err != nil {
-			a.vers.say = err.Error()
-			logLine("버전 받기 " + num + ": " + err.Error())
-		} else {
-			a.vers.want = num
-		}
-		a.mu.Unlock()
-		u("PostMessageW", a.main, msgSwap, b2u(err == nil), 0)
-	}()
 }
 
 func bring(e Edition) error {
