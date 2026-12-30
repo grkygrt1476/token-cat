@@ -114,6 +114,15 @@ func readSettings(b []byte) Settings {
 			}
 		}
 	}
+	if s.Ver < 6 { // GitHub Actions, off until it is turned on
+		s.Ver = 6
+		if s.old != nil {
+			s.old.Hidden["actions"] = true
+		}
+		for _, v := range s.Bars {
+			v.Hidden["actions"] = true
+		}
+	}
 	if s.Kept == nil {
 		s.Kept = map[string]*Kept{}
 	}

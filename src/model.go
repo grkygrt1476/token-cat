@@ -47,12 +47,13 @@ func newServices() []*Service {
 		{Key: "perplexity", Name: "Pplx", Full: "Perplexity", Color: rgb{0x1F, 0xB2, 0xA6}, Page: "https://www.perplexity.ai/settings/account", Hand: true},
 		{Key: "grok", Name: "Grok", Color: rgb{0xA7, 0x8B, 0xFA}, Page: "https://grok.com/dashboard/usage", Tool: "Grok Build", Site: "x.ai", Hint: "새 Cursor(Grok Build) 요금제와 한도를 공유합니다"},
 		{Key: "cursor", Name: "Cursor", Color: rgb{0x8F, 0x9B, 0xAD}, Page: "https://cursor.com/dashboard/spending", Hand: true, Hint: "기존 Cursor 요금제용 · 새 요금제는 Grok 한도 공유"},
+		{Key: "actions", Name: "Actions", Full: "GitHub Actions", Color: rgb{0xE3, 0xB3, 0x41}, Page: "https://github.com/settings/billing", Tool: "GitHub CLI", Site: either("winget (GitHub)", "Homebrew"), Hint: "비공개 레포 사용량 기준 · 공개 레포는 무료"},
 		{Key: "own", Name: "기타", Full: "직접 추가", Color: rgb{0xEC, 0x6A, 0xA0}, Hand: true},
 	}
 }
 
 // startsHidden are the ones a person turns on themselves, so that the strip stays tidy.
-var startsHidden = []string{"gemini", "copilot", "perplexity", "grok", "cursor", "own"}
+var startsHidden = []string{"gemini", "copilot", "perplexity", "grok", "cursor", "actions", "own"}
 
 // byHand says that a service that is read automatically can be used without its program too, from its copied page.
 func byHand(key string) bool { return key == "claude" || key == "codex" }

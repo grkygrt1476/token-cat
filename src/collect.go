@@ -301,17 +301,18 @@ func readCopilot() ([]Meter, string, error) {
 	return m, "", nil
 }
 
+func titled(s string) string {
+	if s = strings.TrimSpace(s); s == "" || strings.EqualFold(s, "unknown") {
+		return ""
+	}
+	return strings.ToUpper(s[:1]) + s[1:]
+}
+
 // whoIs asks the official program whose account it is signed in to, and on what plan. What it answers is shown and kept nowhere.
 func whoIs(key string) (account, plan string) {
 	p := program(key)
 	if p == "" {
 		return
-	}
-	titled := func(s string) string {
-		if s = strings.TrimSpace(s); s == "" || strings.EqualFold(s, "unknown") {
-			return ""
-		}
-		return strings.ToUpper(s[:1]) + s[1:]
 	}
 	switch key {
 	case "claude":
@@ -328,6 +329,11 @@ func whoIs(key string) (account, plan string) {
 		who := anyMap(r["account"])
 		account, _ = who["email"].(string)
 		plan, _ = who["planType"].(string)
+		return account, titled(plan)
+	case "actions":
+		if b, err := askGitHub(p, "user"); err == nil {
+			account, plan = ghAccount(b)
+		}
 		return account, titled(plan)
 	case "copilot":
 		ctx, stop := context.WithTimeout(context.Background(), 30*time.Second)
