@@ -95,12 +95,20 @@ type app struct {
 	pet       *Pet
 	petList   []string
 	beat      int
+	spin      int
+	spinning  bool
 	sheet     []uint8
 	form      *form
 	talker    *strip // whose animal speaks now, and the way its balloon points
 	tail      int
 	talkW     int
 	talkH     int
+	talkAt    int    // how far down the first balloon's middle is, for one with its tail at the side
+	notes     []Note // what it says now, the first in front
+	noteBoxes []Box
+	spread    bool                 // the stack is open
+	saidTrend bool                 // the last thing said was about the limits
+	asked     map[string]time.Time // when each account was last asked for
 	talkNext  time.Time
 	lastLine  string
 	resetAt   time.Time // when a long limit was last seen to start anew
@@ -119,7 +127,7 @@ type app struct {
 // version can be set when building: -ldflags "-X main.version=1.6"
 var version = "1.8"
 
-var a = &app{busy: map[string]bool{}, hist: map[string][]Point{}}
+var a = &app{busy: map[string]bool{}, asked: map[string]time.Time{}, hist: map[string][]Point{}}
 
 // speak chooses the language: the person's own choice, or else the one the computer shows itself in.
 func (a *app) speak() {
@@ -274,7 +282,10 @@ func (a *app) refresh(keys ...string) {
 				if s.State == "ok" && wasReset(s.Meters, m) {
 					a.resetAt, a.talkNext = time.Now(), time.Time{}
 				}
-				s.State, s.Why, s.Meters, s.Plan, s.At = "ok", "", m, plan, time.Now()
+				s.State, s.Why, s.Meters, s.At = "ok", "", m, time.Now()
+				if plan != "" {
+					s.Plan = plan
+				}
 				a.hist[key] = addPoint(a.hist[key], weekly(m), s.At)
 				b, _ := json.Marshal(a.hist)
 				os.WriteFile(histPath(), b, 0o600)
@@ -288,6 +299,10 @@ func (a *app) refresh(keys ...string) {
 				s.State, s.Why = "error", err.Error()
 			}
 			a.busy[key] = false
+			whom := err == nil && time.Since(a.asked[key]) > 6*time.Hour
+			if whom {
+				a.asked[key] = time.Now()
+			}
 			line := key + ": " + s.State + " " + s.Why
 			for _, x := range s.Meters {
 				line += fmt.Sprintf(" [%s %.0f%%]", x.Label, x.Used)
@@ -295,6 +310,15 @@ func (a *app) refresh(keys ...string) {
 			a.mu.Unlock()
 			logLine(line)
 			a.wake(msgRead, 0)
+			if whom { // for the eye only: it is kept nowhere
+				account, plan := whoIs(key)
+				a.mu.Lock()
+				if s.Account = account; plan != "" {
+					s.Plan = plan
+				}
+				a.mu.Unlock()
+				a.wake(msgScan, 0)
+			}
 		}(key, s)
 	}
 }
@@ -332,7 +356,8 @@ func (a *app) connect(key string) {
 	}
 	a.mu.Lock()
 	a.busy[key] = true
-	s.State = "connecting"
+	s.State, s.Account, s.Plan = "connecting", "", ""
+	delete(a.asked, key)
 	a.mu.Unlock()
 	a.redraw()
 	go func() {
@@ -368,7 +393,7 @@ var helpers runningList
 
 // look gathers what a strip shows; without a strip, everything there is.
 func (a *app) look(s *strip) Look {
-	l := Look{Now: time.Now(), Light: a.light, Turn: a.step6, Marks: map[string]int{}, Hours: map[string]map[int]float64{}, Pet: a.pet, Float: s != nil && s.set.Float}
+	l := Look{Now: time.Now(), Light: a.light, Turn: a.step6, Marks: map[string]int{}, Hours: map[string]map[int]float64{}, Pet: a.pet, Float: s != nil && s.set.Float, NoWho: a.set.NoWho}
 	if l.Now.Before(a.wordTill) {
 		l.Say = a.word
 	}
@@ -386,8 +411,8 @@ func (a *app) look(s *strip) Look {
 		}
 		return !a.wanted(key)
 	}
-	for _, b := range a.busy {
-		l.Busy = l.Busy || b
+	if l.Busy = a.checking(); l.Busy {
+		l.Spin = float64(a.spin) * math.Pi / 9
 	}
 	for _, v := range a.svc {
 		if skip(v.Key) {
@@ -417,6 +442,16 @@ func (a *app) look(s *strip) Look {
 		l.Gauges = append(l.Gauges, a.ram)
 	}
 	return l
+}
+
+// checking says that something is being read now; call it with the lock held.
+func (a *app) checking() bool {
+	for _, b := range a.busy {
+		if b {
+			return true
+		}
+	}
+	return a.vers.busy
 }
 
 func (a *app) stripOf(h uintptr) *strip {
@@ -653,6 +688,10 @@ func (a *app) warn() {
 		}
 	}
 	a.save()
+	if !a.set.Mute && a.pet != nil && s.box.W > 0 && a.look(s).New == "" { // the animal says it
+		a.tell(s, trends(a.look(nil).Services, time.Now()))
+		return
+	}
 	a.anchor = s
 	c := drawBubble(a.look(nil), a.text, s.scale, fresh)
 	x, y := a.beside(s, c.W, c.H)
@@ -743,7 +782,7 @@ func (a *app) press(s *strip, do string) {
 			a.openWindow(false)
 		}
 		a.redraw()
-		a.say(either("트레이로 최소화했습니다", "창을 닫았습니다"), either("트레이 아이콘을 클릭하면 다시 표시됩니다", "메뉴 막대의 캐릭터를 클릭하면 다시 표시됩니다"))
+		a.say(either("트레이로 최소화했습니다", "창을 닫았습니다"), either("트레이 아이콘을 클릭하면 다시 표시됩니다", "대시보드의 분리 버튼으로 다시 열 수 있습니다"))
 	case (do == "pc?" || do == "pc-") && s != nil:
 		if a.only == "pc" {
 			a.closePanel()
@@ -765,6 +804,10 @@ func (a *app) press(s *strip, do string) {
 		if was { // the menu took its place for a moment
 			a.openPanel(s, only)
 		}
+	case do == "who":
+		a.set.NoWho = !a.set.NoWho
+		a.save()
+		a.redraw()
 	case do == "theme":
 		dark := a.set.Theme == "dark" || a.set.Theme == "" && !a.light
 		a.set.Theme = "dark"
@@ -1256,7 +1299,7 @@ func (a *app) mouseMove(h uintptr, s *strip, x, y float64) {
 		}
 	}
 	if s.set.Float && !s.set.Strip { // the name of the button under the pointer, or the hour
-		if at != "add" && !strings.HasPrefix(at, "h:") && y >= cardBar*s.scale*s.set.Zoom {
+		if at != "add" && at != "who" && !strings.HasPrefix(at, "h:") && y >= cardBar*s.scale*s.set.Zoom {
 			at = ""
 		}
 		if at != s.tip {
@@ -1311,7 +1354,7 @@ func (a *app) mouseUp(h uintptr, s *strip, x, y float64) {
 		}
 		a.press(a.anchor, do)
 	case h == a.bubble:
-		a.hideBubble()
+		a.bubblePressed(x, y)
 	}
 }
 
@@ -1346,6 +1389,13 @@ func (a *app) sized(s *strip) bool {
 func (a *app) tick(id uintptr) {
 	switch id {
 	case 1:
+		a.mu.Lock()
+		start := !a.spinning && a.checking()
+		a.spinning = a.spinning || start
+		a.mu.Unlock()
+		if start {
+			a.clock(6, 90)
+		}
 		a.placeAll()
 		if a.bubbleOn && time.Now().After(a.bubbleTill) {
 			p := cursor()
@@ -1353,6 +1403,17 @@ func (a *app) tick(id uintptr) {
 				a.hideBubble()
 			}
 		}
+	case 6: // the arrow goes round while something is checked
+		a.mu.Lock()
+		a.spin++
+		if a.spinning = a.checking(); !a.spinning {
+			a.spin = 0
+		}
+		a.mu.Unlock()
+		if !a.spinning {
+			a.clock(6, 0)
+		}
+		a.redraw()
 	case 5:
 		a.beat++
 		for _, s := range a.strips {
@@ -1527,7 +1588,7 @@ func petFiles() (list []string) {
 // adopt makes the chosen animal the one that shows, and sets its pace.
 func (a *app) adopt() {
 	a.pet = nil
-	a.petTimer(0)
+	a.clock(5, 0)
 	if a.set.Pet == "off" {
 		return
 	}
@@ -1544,7 +1605,7 @@ func (a *app) adopt() {
 		a.pet, _ = readPet(catText)
 	}
 	if a.pet != nil {
-		a.petTimer(a.pet.FPS)
+		a.clock(5, 1000/a.pet.FPS)
 	}
 }
 
@@ -1641,6 +1702,12 @@ func (a *app) talk(s *strip) {
 	if l.New != "" {
 		return
 	}
+	if notes := trends(l.Services, l.Now); len(notes) > 0 && !a.saidTrend { // by turns: how the limits go, and what comes to its mind
+		a.saidTrend = true
+		a.tell(s, notes)
+		return
+	}
+	a.saidTrend = false
 	books := []map[string][]string{readLines(linesText)}
 	if inEnglish.Load() {
 		books[0] = readLines(linesTextEnglish)
@@ -1651,12 +1718,18 @@ func (a *app) talk(s *strip) {
 	a.mu.Lock()
 	reset := a.resetAt
 	a.mu.Unlock()
-	line := chooseLine(books, moods(l.Services, l.Now, reset), a.lastLine, rand.Intn)
-	if line == "" {
+	if line := chooseLine(books, moods(l.Services, l.Now, reset), a.lastLine, rand.Intn); line != "" {
+		a.lastLine = line
+		a.tell(s, []Note{{Text: line}})
+	}
+}
+
+// tell has the animal on a strip say these things, the first in front of the others.
+func (a *app) tell(s *strip, notes []Note) {
+	if len(notes) == 0 {
 		return
 	}
-	a.lastLine = line
-	a.talker, a.tail = s, 0
+	a.talker, a.tail, a.notes, a.spread = s, 0, notes, false
 	if m := workArea(s.win); !s.set.Float && !s.plan.flat || s.set.Float && s.set.Strip && !s.plan.flat { // tall: beside it
 		if a.tail = 1; s.at.L-m.L < 200 {
 			a.tail = -1
@@ -1664,13 +1737,39 @@ func (a *app) talk(s *strip) {
 	} else if s.at.T-m.T < 60 && !s.set.Float || s.set.Float && !s.set.Strip && float64(m.B-s.at.B) > 80*s.scale {
 		a.tail = 2 // under the small window it covers none of the readings
 	}
-	c := drawTalk(l, a.text, s.scale, line, a.tail)
-	a.talkW, a.talkH = c.W, c.H
+	a.drawTalk()
+	reveal(a.bubble)
+	a.bubbleOn, a.bubbleTill = true, time.Now().Add(time.Duration(5+min(len(notes)-1, 2))*time.Second)
+	a.talkNext = time.Now().Add(time.Duration(12+rand.Intn(9)) * time.Minute)
+}
+
+func (a *app) drawTalk() {
+	c, boxes := drawTalk(a.look(a.talker), a.text, a.talker.scale, a.notes, a.tail, a.spread)
+	a.talkW, a.talkH, a.noteBoxes, a.talkAt = c.W, c.H, boxes, boxes[0].Y+boxes[0].H/2
 	x, y := a.mouth()
 	show(a.bubble, c, x, y, 255)
-	reveal(a.bubble)
-	a.bubbleOn, a.bubbleTill = true, time.Now().Add(5*time.Second)
-	a.talkNext = time.Now().Add(time.Duration(12+rand.Intn(9)) * time.Minute)
+}
+
+// bubblePressed spreads a stack out; when it is open, or there is only one, it leads to what the balloon is about.
+func (a *app) bubblePressed(x, y float64) {
+	s := a.talker
+	if s == nil {
+		a.hideBubble()
+		return
+	}
+	if len(a.notes) > 1 && !a.spread {
+		a.spread, a.bubbleTill = true, time.Now().Add(15*time.Second)
+		a.drawTalk()
+		return
+	}
+	for i, b := range a.noteBoxes {
+		if key := a.notes[i].Key; key != "" && int(x) >= b.X && int(x) < b.X+b.W && int(y) >= b.Y && int(y) < b.Y+b.H {
+			a.hideBubble()
+			a.press(s, "s:"+key)
+			return
+		}
+	}
+	a.hideBubble()
 }
 
 // mouth is where the balloon stands now, for the animal walks.
@@ -1681,9 +1780,9 @@ func (a *app) mouth() (x, y int) {
 	middle, foot := (left+right)/2, int(s.at.T)+s.box.Y+s.box.H
 	switch a.tail {
 	case 1:
-		x, y = int(s.at.L)-a.talkW-gap, (top+foot-a.talkH)/2
+		x, y = int(s.at.L)-a.talkW-gap, (top+foot)/2-a.talkAt
 	case -1:
-		x, y = int(s.at.R)+gap, (top+foot-a.talkH)/2
+		x, y = int(s.at.R)+gap, (top+foot)/2-a.talkAt
 	case 2:
 		x, y = middle-a.talkW/2, int(s.at.B)+gap
 	default:

@@ -36,24 +36,42 @@ func stateLine(s *Service) (string, string) {
 	return "불러오는 중…", ""
 }
 
-// ago says when the numbers were read, or put in by hand.
-func ago(t, now time.Time, hand bool) string {
-	d := now.Sub(t)
-	words := []string{"방금 전", "%d분 전", "%d시간 전", "%d일 전"}
-	if hand {
-		words = []string{"방금 입력", "%d분 전 입력", "%d시간 전 입력", "%d일 전 입력"}
-	}
+// checked says when the numbers were read and how long that is ago, or when they were put in by hand: the whole of it first, then
+// shorter ways for narrow places.
+func checked(t, now time.Time, hand, busy bool) []string {
 	switch {
+	case t.IsZero() && busy:
+		return []string{tr("확인 중…")}
 	case t.IsZero():
-		return tr("데이터 없음")
-	case d < time.Minute:
-		return tr(words[0])
-	case d < time.Hour:
-		return fmt.Sprintf(tr(words[1]), int(d.Minutes()))
-	case d < 48*time.Hour:
-		return fmt.Sprintf(tr(words[2]), int(d.Hours()))
+		return []string{tr("확인 전")}
 	}
-	return fmt.Sprintf(tr(words[3]), int(d.Hours()/24))
+	day, short, hour := t.Local().Format("2006-01-02 15:04"), t.Local().Format("01-02 15:04"), t.Local().Format("15:04")
+	if hand {
+		return []string{fmt.Sprintf(tr("%s 입력"), day), fmt.Sprintf(tr("%s 입력"), short), hour}
+	}
+	since := tr("오래전")
+	if d := now.Sub(t); d < time.Minute {
+		since = tr("방금")
+	} else if d <= 30*time.Minute {
+		since = fmt.Sprintf(tr("%d분 전"), int(d.Minutes()))
+	}
+	since = " (" + since + ")"
+	return []string{fmt.Sprintf(tr("%s 확인"), day) + since, fmt.Sprintf(tr("%s 확인"), short) + since, hour + since, hour}
+}
+
+// checkedAt is the time alone, for what is not written anew every moment.
+func checkedAt(t time.Time) string {
+	return fmt.Sprintf(tr("%s 확인"), t.Local().Format("2006-01-02 15:04"))
+}
+
+// fitting is the first of some words that has room.
+func fitting(t Texter, words []string, px, room float64) string {
+	for _, w := range words {
+		if t.Width(w, px, false) <= room {
+			return w
+		}
+	}
+	return ""
 }
 
 // tipOf is a sign's name, shown while the pointer is on it.
@@ -80,6 +98,11 @@ func tipOf(l Look, do string) string {
 		return "새로고침"
 	case "add":
 		return "항목 추가"
+	case "who":
+		if l.NoWho {
+			return "계정 정보 표시"
+		}
+		return "계정 정보 숨기기"
 	case "takeoff":
 		if l.Float {
 			return either("작업 표시줄에 고정", "메뉴 막대에 고정")
@@ -108,6 +131,7 @@ type sheet struct {
 	pen
 	l     Look
 	draw  bool
+	title float64 // where the title before the signs ends
 	spots []Spot
 }
 
@@ -131,14 +155,11 @@ func (s *sheet) wide(w string, size float64, bold bool) float64 {
 }
 
 // signs draws small buttons from the right end leftwards, and the words left of them: the pointed-at sign's name, or else the given ones.
-func (s *sheet) signs(y float64, words string, list ...string) {
+func (s *sheet) signs(y float64, words []string, list ...string) {
 	x := panelWide - 21
 	for _, do := range list {
 		name, _, _ := strings.Cut(do, ":")
 		a := .8
-		if name == "refresh" && s.l.Busy {
-			a = .35
-		}
 		if s.l.Tip == do {
 			s.fill(x-11, y-11, 22, 22, 6, s.l.ink(), .13)
 			a = 1
@@ -147,7 +168,9 @@ func (s *sheet) signs(y float64, words string, list ...string) {
 			name = "float"
 		}
 		name = strings.TrimSuffix(name, "?")
-		if s.draw {
+		if s.draw && (name == "refresh" || name == "check") {
+			roundArrow(s.pen, x, y, s.l.ink(), a, s.l.Spin)
+		} else if s.draw {
 			s.icon(name, x, y, s.l.ink(), a)
 		}
 		s.spot(x-12, y-13, 24, 26, do)
@@ -162,10 +185,10 @@ func (s *sheet) signs(y float64, words string, list ...string) {
 		s.spot(x+10-w, y-13, w+4, 26, "ver")
 		x -= w + 2
 	}
-	if tip := tipOf(s.l, s.l.Tip); tip != "" {
-		words = tip
+	if tip := tipOf(s.l, s.l.Tip); tip != "" && s.l.Tip != "who" {
+		words = []string{tr(tip)}
 	}
-	s.put(words, x+8, y, 11, false, .66, 2)
+	s.put(fitting(s.t, words, 11*s.k, (x-s.title)*s.k), x+8, y, 11, false, .66, 2)
 }
 
 // button is a wide one with a word in it.
@@ -224,13 +247,15 @@ func drawPanel(l Look, t Texter, u float64, first bool, only string) (*Canvas, [
 		switch only {
 		case "":
 			s.put("토큰캣", 16, y+9, 14, true, 1, 0)
-			s.signs(y+9, ago(last, l.Now, false), "takeoff", "refresh", "add")
+			s.title = 16 + s.wide("토큰캣", 14, true)
+			s.signs(y+9, checked(last, l.Now, false, l.Busy), "takeoff", "add", "refresh")
 			y += 27
 		case "pc":
 			s.put("시스템", 16, y+9, 14, true, 1, 0)
 			keep := s.l.New
 			s.l.New = ""
-			s.signs(y+9, "", "pc?")
+			s.title = 90
+			s.signs(y+9, nil, "pc?")
 			s.l.New = keep
 			y += 18
 		}
@@ -271,8 +296,10 @@ func (s *sheet) service(v *Service, y float64, alone bool) float64 {
 	}
 	s.fill(16, y+5, 8, 8, 4, v.Color, 1)
 	s.put(v.title(), 30, y+9, 13, true, 1, 0)
-	if v.Plan != "" && v.State == "ok" {
-		s.put(v.Plan, 30+s.wide(v.title(), 13, true)+7, y+9.5, 11, false, .6, 0)
+	s.title = 30 + s.wide(v.title(), 13, true)
+	if v.Plan != "" && v.State == "ok" && !(alone && v.Account != "") {
+		s.put(v.Plan, s.title+7, y+9.5, 11, false, .6, 0)
+		s.title += 7 + s.wide(v.Plan, 11, false)
 	}
 	hint := func() {
 		if v.Hint != "" && alone {
@@ -298,18 +325,22 @@ func (s *sheet) service(v *Service, y float64, alone bool) float64 {
 				list = []string{"paste:own", "name:own"}
 			}
 		}
-		words := "직접 입력"
+		words := []string{tr("직접 입력")}
 		if v.State == "ok" {
-			words = ago(v.At, s.l.Now, true)
+			words = checked(v.At, s.l.Now, true, false)
 		}
 		if alone {
 			list = append([]string{"takeoff"}, list...)
 		}
 		s.signs(y+9, words, list...)
 	} else if alone {
-		s.signs(y+9, ago(v.At, s.l.Now, false), "takeoff", "refresh", "add")
+		s.signs(y+9, checked(v.At, s.l.Now, false, s.l.Busy), "takeoff", "add", "refresh")
 	}
 	y += 23
+	if alone && v.State == "ok" && v.Account != "" {
+		s.account(v, y+4)
+		y += 18
+	}
 	if alone {
 		hint()
 	}
@@ -368,6 +399,42 @@ func (s *sheet) service(v *Service, y float64, alone bool) float64 {
 	return y + 3
 }
 
+// account is whose subscription it is, with a button that covers it; covered it is a bar, and a press on that shows it again.
+func (s *sheet) account(v *Service, y float64) {
+	if s.l.NoWho {
+		a := .16
+		if s.l.Tip == "who" {
+			a = .3
+		}
+		s.fill(30, y-2.5, 120, 5, 2.5, s.l.ink(), a)
+		s.spot(26, y-9, 128, 18, "who")
+		return
+	}
+	words := v.Account
+	if v.Plan != "" {
+		words = v.Plan + " · " + words
+	}
+	words = fitText(s.t, words, 11*s.k, (panelWide-70)*s.k)
+	s.put(words, 30, y, 11, false, .72, 0)
+	if x := 30 + s.wide(words, 11, false) + 13; s.draw {
+		coverSign(s.pen, s.l, x, y, s.l.Tip == "who")
+		s.spot(x-9, y-9, 18, 18, "who")
+	}
+}
+
+// coverSign is the small x beside an account.
+func coverSign(p pen, l Look, x, y float64, on bool) {
+	a := .1
+	if on {
+		a = .25
+	}
+	p.c.box((x-6.5)*p.k, (y-6.5)*p.k, 13*p.k, 13*p.k, 6.5*p.k, l.ink(), a)
+	p.sign(func(p pen) {
+		p.path(1.2, l.ink(), .8, [2]float64{x - 2.3, y - 2.3}, [2]float64{x + 2.3, y + 2.3})
+		p.path(1.2, l.ink(), .8, [2]float64{x - 2.3, y + 2.3}, [2]float64{x + 2.3, y - 2.3})
+	})
+}
+
 // drawVersions is the history of this program: which version runs, which can be had, and the way there and back.
 func drawVersions(l Look, t Texter, u float64, list []Edition, now, open, say string, from int, busy bool) (*Canvas, []Spot) {
 	const many = 7
@@ -377,7 +444,11 @@ func drawVersions(l Look, t Texter, u float64, list []Edition, now, open, say st
 		s.put("버전 기록", 16, y+9, 14, true, 1, 0)
 		keep := l.New
 		s.l.New = "" // the list says it better
-		s.signs(y+9, say, "check")
+		s.title = 16 + s.wide("버전 기록", 14, true)
+		if !busy {
+			s.l.Spin = 0
+		}
+		s.signs(y+9, []string{tr(say)}, "check")
 		s.l.New = keep
 		y += 30
 		from = clampInt(from, 0, max(0, len(list)-many))

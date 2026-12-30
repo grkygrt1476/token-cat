@@ -5,7 +5,7 @@
 # A certain version: TOKENCAT_VERSION=1.8   Another repository (a fork): TOKENCAT_REPO=you/token-cat
 main() {
   set -euo pipefail
-  local ko=0 repo api which tmp i name url sum v to
+  local ko=0 repo api which i name url sum v to
   defaults read -g AppleLanguages 2>/dev/null | sed -n 2p | grep -q ko && ko=1
   say() { if [ $ko = 1 ]; then echo "$1"; else echo "$2"; fi; }
   repo=${TOKENCAT_REPO:-grkygrt1476/token-cat}

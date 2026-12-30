@@ -14,7 +14,8 @@
 ## Features
 
 - **AI usage monitoring**: shows limits and reset times for Claude, Codex (GPT), Gemini, GitHub Copilot and Grok automatically.
-- **Limit alerts**: notifies you at 80% and 95%, or when a limit is likely to run out before it resets.
+- **Trend alerts**: the cat tells you in a speech bubble at 80% and 95%, or when a limit is likely to run out before it resets.
+- **Account and plan**: shown under each ring, and covered with one click.
 - **System monitoring**: CPU, RAM and GPU usage alongside. (On Windows, NVIDIA GPUs only)
 - **Taskbar, menu bar or window**: it lives in the taskbar on Windows and in the menu bar on the Mac, and detaches as a window.
 - **Custom characters**: replace the default cat with pixel art made by your AI. It speaks up now and then; add your own lines or turn it off.
@@ -51,6 +52,8 @@ To uninstall: move TokenCat from the Applications folder to the Trash
 | Right-click | Settings (visible items, layout, view, language and more) |
 | Drag | Move it, or detach it as a window (Mac: the detach button in the dashboard) |
 | Hover over CPU·RAM and click **×** | Hide system usage (Mac: right-click menu) |
+| Click **×** beside an account | Cover the account (click the bar to show it again) |
+| Click stacked bubbles | Spread them out |
 | Hover over an hour square | See that hour's usage (window mode) |
 | Click the character | Change the character, add lines |
 
@@ -74,6 +77,7 @@ Automatic connections need each service's official program. If it isn't installe
 ## Privacy
 
 - Passwords, cookies and sign-in tokens are never read or stored. You sign in through each service's official program and your browser.
+- Account names and plans come from each official program, are only shown on screen, and are never stored.
 - Usage data is never sent anywhere. The only address the app contacts itself is GitHub, to check for updates, and you can turn that off in the settings.
 - The install script only installs a file that matches the SHA-256 listed on GitHub. ([install.ps1](../install.ps1), [install.sh](../install.sh))
 - Settings are stored in `%APPDATA%\TokenCat` (Windows) or `~/Library/Application Support/TokenCat` (Mac).

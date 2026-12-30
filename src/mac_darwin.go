@@ -47,7 +47,7 @@ func fromStore() bool           { return false }
 func (a *app) tray(uintptr)     {}
 func (a *app) pulse()           {}
 func (a *app) step(*strip, int) {}
-func (a *app) petTimer(fps int) { timer(5, 1000/max(1, fps)*min(1, fps)) }
+func (a *app) clock(id, ms int) { timer(id, ms) }
 
 func openPage(url string) {
 	if strings.HasPrefix(url, "https://") {

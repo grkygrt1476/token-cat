@@ -375,9 +375,10 @@ func openText(file string)  { exec.Command("notepad.exe", file).Start() }
 func (a *app) wake(m uint32, what int) { u("PostMessageW", a.main, uintptr(m), uintptr(what), 0) }
 func (a *app) quit()                   { u("DestroyWindow", a.main) }
 
-func (a *app) petTimer(fps int) {
-	if u("KillTimer", a.main, 5); fps > 0 {
-		u("SetTimer", a.main, 5, uintptr(1000/fps), 0)
+// clock has tick called with this number every so many thousandths of a second; 0 stops it.
+func (a *app) clock(id, ms int) {
+	if u("KillTimer", a.main, uintptr(id)); ms > 0 {
+		u("SetTimer", a.main, uintptr(id), uintptr(ms), 0)
 	}
 }
 

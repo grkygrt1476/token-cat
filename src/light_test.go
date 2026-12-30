@@ -543,7 +543,7 @@ func TestNew(t *testing.T) {
 	}
 	for _, x := range [][2]string{{"n_ver", "1.7"}, {"n_ver_back", "1.5"}} {
 		f := &fakeText{}
-		c, sp := drawVersions(l, f, u, list, "1.6", x[1], "방금 확인함", 0, false)
+		c, sp := drawVersions(l, f, u, list, "1.6", x[1], checkedAt(now), 0, false)
 		use := false
 		for _, s := range sp {
 			use = use || s.Do == "use:"+x[1]

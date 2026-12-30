@@ -15,8 +15,8 @@ import (
 var repo = "grkygrt1476/token-cat"
 
 // notes is what this version brought, for the history.
-const notes = "· + 버튼으로 서비스 추가·제거\n· CPU·RAM 바로 숨기기\n· 업데이트가 있으면 캐릭터가 말풍선으로 알림\n· 캐릭터가 말풍선으로 한마디 (직접 추가 가능)\n· 시간대별 사용량을 칸에서 바로 확인\n· 메뉴 구성과 문구 개선" +
-	"\nEnglish\n· Add or remove services with the + button\n· Hide CPU·RAM in one click\n· Your character announces updates\n· Your character has things to say, and you can add lines\n· Hover over an hour to read its usage\n· Clearer menus and wording"
+const notes = "· Mac 버전 (베타)\n· + 버튼으로 서비스 추가, CPU·RAM 숨기기\n· 링 아래에 계정과 요금제 표시 (숨기기 가능)\n· 캐릭터가 말풍선으로 한도 추세와 업데이트를 알림\n· 시간대별 사용량을 칸에서 바로 확인\n· 메뉴 구성과 문구 개선" +
+	"\nEnglish\n· Mac version (beta)\n· Add services with +, hide CPU·RAM in one click\n· Account and plan under each ring, or hidden\n· Your character tells how your limits are going\n· Hover over an hour to read its usage\n· Clearer menus and wording"
 
 var errNone = errors.New("404")
 
@@ -67,7 +67,7 @@ func (a *app) lookForNew() {
 	a.mu.Unlock()
 	go func() {
 		var b strings.Builder
-		say := "방금 확인함"
+		say := checkedAt(time.Now())
 		err := fetch("https://api.github.com/repos/"+repo+"/releases?per_page=30", 4<<20, &b)
 		var got []Edition
 		if err == nil {

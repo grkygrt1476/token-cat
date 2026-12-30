@@ -59,7 +59,7 @@ func (a *app) copyOut(string) bool                                         { ret
 func (a *app) pick(uintptr) int                                            { return 0 }
 func (a *app) wake(uint32, int)                                            {}
 func (a *app) quit()                                                       {}
-func (a *app) petTimer(int)                                                {}
+func (a *app) clock(int, int)                                              {}
 func (a *app) tray(uintptr)                                                {}
 func (a *app) pulse()                                                      {}
 func (a *app) readComputer()                                               {}

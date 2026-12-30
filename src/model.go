@@ -24,6 +24,7 @@ type Service struct {
 	Key, Name string
 	Color     [3]uint8
 	Plan      string
+	Account   string // whose it is; only for the eye, never kept
 	Meters    []Meter
 	At        time.Time
 	State     string // "", "reading", "ok", "missing" (no program), "login" (signed out), "error", "hand" (its numbers are put in by hand, none yet)

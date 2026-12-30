@@ -143,6 +143,8 @@ type Look struct {
 	New      string // a later version that can be had
 	Say      string // a few words in place of the time of the last reading
 	Pet      *Pet
+	NoWho    bool    // accounts and plans are covered
+	Spin     float64 // how far round the arrow has gone, while something is checked
 }
 
 func (l Look) ink() rgb {
@@ -243,7 +245,7 @@ type stripPlan struct {
 // extra is what a strip may carry besides rings and readings.
 type extra struct{ fresh, pet bool }
 
-const newH, newW, petH, petW, tellH = 12.0, 27.0, 21.0, 38.0, 14.0
+const newH, newW, petH, petW, tellH = 12.0, 27.0, 28.0, 44.0, 14.0
 
 func planStrip(flat bool, u, thick, room float64, rings, gauges, force int, ex extra) stripPlan {
 	n, top := float64(rings), math.Min((thick/u-8)/38, 1.6) // a ring may not be wider than the taskbar
@@ -398,26 +400,6 @@ func takeOff(p pen, l Look, cx, cy float64, back bool) {
 	line(2.4, 4, 2.4, 1.6)
 }
 
-// again draws the round arrow that reads everything anew.
-func again(p pen, l Look, cx, cy float64) {
-	u, ink, a := p.k, l.ink(), .82
-	if l.Busy {
-		a = .35
-	}
-	r := 3.7 * u
-	for py := int(cy-6*u) - 1; py <= int(cy+6*u)+1; py++ {
-		for px := int(cx-6*u) - 1; px <= int(cx+6*u)+1; px++ {
-			x, y := float64(px)+.5-cx, float64(py)+.5-cy
-			if ang := math.Atan2(x, -y); ang > .72 && ang < 1.5 { // the opening, at the upper right
-				continue
-			}
-			p.c.blend(px, py, ink, a*clamp(.5+.75*u-math.Abs(math.Hypot(x, y)-r), 0, 1))
-		}
-	}
-	p.line(cx+3.9*u, cy-4.4*u, cx+3.9*u, cy-1.7*u, 1.5*u, ink, a)
-	p.line(cx+3.9*u, cy-1.7*u, cx+1.2*u, cy-1.7*u, 1.5*u, ink, a)
-}
-
 // plus draws the sign that adds something to what is shown.
 func plus(p pen, l Look, cx, cy float64) {
 	u := p.k
@@ -430,7 +412,7 @@ func stripSigns(p pen, l Look, flat, card bool, sign, w, h float64) []Spot {
 	u := p.k
 	draw := []func(p pen, x, y float64){
 		func(p pen, x, y float64) { plus(p, l, x, y) },
-		func(p pen, x, y float64) { again(p, l, x, y) },
+		func(p pen, x, y float64) { roundArrow(p, x/p.k, y/p.k, l.ink(), .82, l.Spin) },
 		func(p pen, x, y float64) { takeOff(p, l, x, y, card) },
 	}
 	var spots []Spot

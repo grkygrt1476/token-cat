@@ -31,7 +31,7 @@ func TestEveryWord(t *testing.T) {
 	used := map[string]bool{}
 	for _, f := range list {
 		n := f.Name()
-		if !strings.HasSuffix(n, ".go") || strings.HasSuffix(n, "_test.go") || n == "words.go" || n == "page.go" { // page.go reads Korean, it does not say it
+		if !strings.HasSuffix(n, ".go") || strings.HasSuffix(n, "_test.go") || n == "words.go" || n == "page.go" || strings.HasPrefix(n, "tryout") { // page.go reads Korean, it does not say it
 			continue
 		}
 		fs := token.NewFileSet()
@@ -116,7 +116,7 @@ func TestEnglish(t *testing.T) {
 		see("e_panel_"+only, f, c)
 	}
 	f = &fakeText{}
-	c, _ = drawVersions(l, f, 1.75, []Edition{{Num: "1.7", URL: "x", Date: now.AddDate(0, 0, 4), Notes: "· 하나\nEnglish\n· Resets are read more exactly"}, {Num: "1.6", Date: now}}, "1.6", "1.7", "방금 확인함", 0, false)
+	c, _ = drawVersions(l, f, 1.75, []Edition{{Num: "1.7", URL: "x", Date: now.AddDate(0, 0, 4), Notes: "· 하나\nEnglish\n· Resets are read more exactly"}, {Num: "1.6", Date: now}}, "1.6", "1.7", checkedAt(now), 0, false)
 	see("e_ver", f, c)
 	f = &fakeText{}
 	see("e_bubble", f, drawBubble(l, f, 1.75, alerts))

@@ -90,11 +90,14 @@ var english = map[string]string{
 	"일요일": "Sun", "월요일": "Mon", "화요일": "Tue", "수요일": "Wed", "목요일": "Thu", "금요일": "Fri", "토요일": "Sat",
 	"곧": "soon", "%d분 후": "in %dm", "%d시간 후": "in %dh", "%d일 후": "in %dd",
 	"리셋 시간 정보 없음": "reset time unavailable", "리셋됨 · 새로고침 중": "reset · refreshing",
-	"데이터 없음": "no data", "방금 전": "just now", "%d분 전": "%dm ago", "%d시간 전": "%dh ago", "%d일 전": "%dd ago",
-	"방금 입력": "entered just now", "%d분 전 입력": "entered %dm ago", "%d시간 전 입력": "entered %dh ago", "%d일 전 입력": "entered %dd ago",
+	"데이터 없음": "no data", "%s 확인": "checked %s", "%s 입력": "entered %s", "확인 전": "not checked yet", "방금": "just now", "%d분 전": "%dm ago", "오래전": "a while ago",
+
 	// warnings
 	"한도 소진 · %s": "Limit reached · %s", "소진 · %s 리셋": "limit reached · resets %s", "%.0f%% 사용 · %s": "%.0f%% used · %s", "%.0f%% · %s 리셋": "%.0f%% · resets %s",
 	"현재 속도면 %s쯤 소진 예상": "At this pace, runs out around %s", "%s 소진 예상": "runs out %s",
+	"%s 한도 끝.. 리셋은 %s": "%s limit is gone.. resets %s", "%s 한도 거의 다 썼어! 리셋은 %s": "%s limit is almost gone! Resets %s",
+	"이 추세라면 %s 한도가 간당간당해.. %s쯤 바닥나": "At this rate the %s limit is cutting it close.. gone by %s", "%s 한도 %.0f%% 썼어. 아껴 쓰자": "%s limit is %.0f%% used. Easy now",
+	"%s 한도 %.0f%% 남았는데 %s 리셋이야. 펑펑 써!": "%s limit has %.0f%% left and resets %s. Go wild!", "이 추세라면 %s 한도는 리셋까지 넉넉해": "At this rate the %s limit lasts until the reset",
 	// what a subscription is
 	"새 Cursor(Grok Build) 요금제와 한도를 공유합니다": "Shared with new Cursor (Grok Build) plans",
 	"기존 Cursor 요금제용 · 새 요금제는 Grok 한도 공유":  "For legacy Cursor plans · new ones share Grok's",
@@ -116,7 +119,7 @@ var english = map[string]string{
 	// signs
 	"새로고침": "Refresh", "작업 표시줄에 고정": "Pin to taskbar", "메뉴 막대에 고정": "Pin to menu bar", "앱을 응용 프로그램 폴더로 옮긴 뒤 다시 시도해 주세요.": "Move the app to the Applications folder and try again.", "창으로 분리": "Detach", "사용량 페이지 열기": "Open usage page", "붙여넣기": "Paste",
 	"이름 바꾸기": "Rename", "새 버전 %s": "New version %s", "사용량 설정": "Set usage", "리셋 날짜 설정": "Set reset date",
-	"트레이로 최소화": "Minimize to tray", "창 닫기": "Close window", "설정": "Settings", "항목 추가": "Add", "CPU·RAM 숨기기": "Hide CPU·RAM", "CPU·RAM 표시": "Show CPU·RAM", "너비 초기화": "Reset width",
+	"트레이로 최소화": "Minimize to tray", "창 닫기": "Close window", "설정": "Settings", "항목 추가": "Add", "계정 정보 표시": "Show account", "계정 정보 숨기기": "Hide account", "CPU·RAM 숨기기": "Hide CPU·RAM", "CPU·RAM 표시": "Show CPU·RAM", "너비 초기화": "Reset width",
 	// the open card
 	"시스템": "System", "사용 중인 서비스를 연결해 주세요.": "Connect the services you use.", "직접 입력": "manual entry",
 	"클릭하여 리셋 날짜 설정": "Click to set the reset date", "자동 조회를 지원하지 않는 서비스입니다.": "This service can't be read automatically.",
@@ -125,7 +128,7 @@ var english = map[string]string{
 	"이름을 설정하고 사용량 텍스트를 복사한 후":           "Name it, copy its usage text,", "전체": "total",
 	// versions
 	"버전 기록": "Version history", "변경 사항 없음": "No release notes", "현재 버전": "Current", "이 버전으로 복원": "Restore this version", "업데이트": "Update",
-	"적용 중…": "Applying…", "이전": "Previous", "다음": "Next", "확인 중…": "checking…", "방금 확인함": "checked just now", "배포된 버전 없음": "no releases yet",
+	"적용 중…": "Applying…", "이전": "Previous", "다음": "Next", "확인 중…": "checking…", "배포된 버전 없음": "no releases yet",
 	"Microsoft Store에서 업데이트": "updated by Microsoft Store", "다운로드 중…": "downloading…", "실행 실패 · 이전 버전으로 복원됨": "failed to start · restored",
 	"이전 버전으로 복원되었습니다": "Restored the previous version", "선택한 버전을 실행할 수 없습니다": "The selected version failed to start", "버전 변경이 완료되었습니다": "Version changed",
 	"GitHub 주소가 아닙니다": "not a GitHub address", "GitHub에 연결할 수 없습니다": "can't reach GitHub", "요청 한도 초과 · 잠시 후 다시 시도": "rate limited · try again later",
@@ -150,7 +153,7 @@ var english = map[string]string{
 	"프레임이 %d개입니다. 최대 40개까지 지원합니다.": "%d frames found. Up to 40 are supported.", "프레임 %d: %d줄입니다. %d줄이어야 합니다.": "Frame %d has %d lines. Expected %d.",
 	"프레임 %d, %d번째 줄: 정의되지 않은 색상 문자가 있습니다: %s": "Frame %d, line %d has an undefined color letter: %s", "프레임 %d, %d번째 줄: %d칸입니다. %d칸이어야 합니다.": "Frame %d, line %d has %d characters. Expected %d.",
 	// messages
-	"창을 닫았습니다": "Window closed", "메뉴 막대의 캐릭터를 클릭하면 다시 표시됩니다": "Click the character in the menu bar to show it again", "확인": "OK", "취소": "Cancel",
+	"창을 닫았습니다": "Window closed", "대시보드의 분리 버튼으로 다시 열 수 있습니다": "Open it again with the detach button in the dashboard", "확인": "OK", "취소": "Cancel",
 	"트레이로 최소화했습니다": "Minimized to tray", "트레이 아이콘을 클릭하면 다시 표시됩니다": "Click the tray icon to show it again", "마우스를 올리면 불투명하게 표시됩니다": "Turns opaque on hover",
 	"모든 모니터에서 위젯을 숨겼습니다.\n트레이 아이콘을 우클릭해 다시 표시할 수 있습니다.": "The widget is hidden on all monitors.\nRight-click the tray icon to show it again.", "이동할 빈 공간이 없습니다.": "No free space in that direction.",
 	"임시 폴더에서는 자동 실행을 설정할 수 없습니다.\n파일을 다른 폴더로 옮긴 뒤 다시 실행해 주세요.": "Auto-start can't be set from a temporary folder.\nMove the file to another folder and run it again.",

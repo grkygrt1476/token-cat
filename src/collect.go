@@ -241,6 +241,70 @@ func readCopilot() ([]Meter, string, error) {
 	return m, "", nil
 }
 
+// whoIs asks the official program whose account it is signed in to, and on what plan. What it answers is shown and kept nowhere.
+func whoIs(key string) (account, plan string) {
+	p := program(key)
+	if p == "" {
+		return
+	}
+	titled := func(s string) string {
+		if s = strings.TrimSpace(s); s == "" || strings.EqualFold(s, "unknown") {
+			return ""
+		}
+		return strings.ToUpper(s[:1]) + s[1:]
+	}
+	switch key {
+	case "claude":
+		ctx, stop := context.WithTimeout(context.Background(), 20*time.Second)
+		defer stop()
+		out, _ := quiet(ctx, p, "auth", "status", "--json").Output()
+		return claudeAccount(out)
+	case "codex":
+		info := map[string]any{"name": "token_cat", "title": "TokenCat", "version": version}
+		r, err := talk(p, []string{"app-server"},
+			map[string]any{"id": 1, "method": "initialize", "params": map[string]any{"clientInfo": info}},
+			map[string]any{"method": "initialized"},
+			map[string]any{"id": 2, "method": "account/read", "params": map[string]any{"refreshToken": false}})
+		if err != nil {
+			return
+		}
+		who := anyMap(r["account"])
+		account, _ = who["email"].(string)
+		plan, _ = who["planType"].(string)
+		return account, titled(plan)
+	case "copilot":
+		ctx, stop := context.WithTimeout(context.Background(), 30*time.Second)
+		defer stop()
+		c := quiet(ctx, p, "--headless", "--no-auto-update", "--stdio")
+		in, err1 := c.StdinPipe()
+		out, err2 := c.StdoutPipe()
+		if err1 != nil || err2 != nil || c.Start() != nil {
+			return
+		}
+		defer func() { in.Close(); time.Sleep(300 * time.Millisecond); c.Process.Kill(); c.Wait() }()
+		if r, err := askFramed(in, out, "token-cat", version, "auth.getStatus"); err == nil {
+			account, _ = r["login"].(string)
+		}
+	}
+	return
+}
+
+// claudeAccount reads what "claude auth status" prints.
+func claudeAccount(b []byte) (account, plan string) {
+	var r struct {
+		In    bool   `json:"loggedIn"`
+		Email string `json:"email"`
+		Kind  string `json:"subscriptionType"`
+	}
+	if json.Unmarshal(b, &r) != nil || !r.In {
+		return
+	}
+	if r.Kind != "" {
+		plan = strings.ToUpper(r.Kind[:1]) + r.Kind[1:]
+	}
+	return r.Email, plan
+}
+
 func readGrok() ([]Meter, string, error) {
 	p := program("grok")
 	if p == "" {

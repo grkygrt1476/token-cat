@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"sort"
+	"strings"
 	"time"
 )
 
@@ -115,9 +116,6 @@ func (p pen) icon(name string, x, y float64, col rgb, a float64) {
 		p.path(t, col, a, at(13, 3, 9.2, 6.8)...)
 		p.path(t, col, a, at(6.5, 13, 3, 13, 3, 9.5)...)
 		p.path(t, col, a, at(3, 13, 6.8, 9.2)...)
-	case "refresh":
-		p.curve(x, y, 4.3, 1.5, 7.0, t, col, a)
-		p.path(t, col, a, at(13, 2.6, 13, 5.6, 10, 5.6)...)
 	case "pc": // a screen on its foot
 		p.path(t, col, a, at(2.6, 3.4, 13.4, 3.4, 13.4, 10.8, 2.6, 10.8, 2.6, 3.4)...)
 		p.path(t, col, a, at(8, 10.8, 8, 13.2)...)
@@ -147,9 +145,6 @@ func (p pen) icon(name string, x, y float64, col rgb, a float64) {
 		p.path(t, col, a, at(6, 9.2, 8, 11.2, 10, 9.2)...)
 	case "name": // a pencil
 		p.path(t, col, a, at(3, 13, 3.8, 9.8, 10.8, 2.8, 13.2, 5.2, 6.2, 12.2, 3, 13)...)
-	case "check":
-		p.curve(x, y, 4.3, 1.5, 7.0, t, col, a)
-		p.path(t, col, a, at(13, 2.6, 13, 5.6, 10, 5.6)...)
 	case "add":
 		p.path(t, col, a, at(8, 3.2, 8, 12.8)...)
 		p.path(t, col, a, at(3.2, 8, 12.8, 8)...)
@@ -161,6 +156,17 @@ func (p pen) icon(name string, x, y float64, col rgb, a float64) {
 			p.path(1.7, col, a, [2]float64{x + 4.3*math.Sin(g), y - 4.3*math.Cos(g)}, [2]float64{x + 5.3*math.Sin(g), y - 5.3*math.Cos(g)})
 		}
 	}
+}
+
+// roundArrow is the sign that checks everything anew; turn is how far round it has gone while it does.
+func roundArrow(p pen, x, y float64, col rgb, a, turn float64) {
+	const t = 1.35
+	p.curve(x, y, 4.3, 1.5+turn, 7+turn, t, col, a)
+	var tip [][2]float64
+	for _, q := range [][2]float64{{4.4, -4.7}, {4.4, -2.1}, {1.8, -2.1}} {
+		tip = append(tip, [2]float64{x + q[0]*math.Cos(turn) - q[1]*math.Sin(turn), y + q[0]*math.Sin(turn) + q[1]*math.Cos(turn)})
+	}
+	p.path(t, col, a, tip...)
 }
 
 // lamp is the round mark of a warning.
@@ -293,7 +299,28 @@ func cardGrid(services int) (cols int, wide float64) {
 	return cols, clamp(float64(cols)*74+92, least, 278) + plusW
 }
 
-const plusW = 16.0 // the add button's own place, right of the rings
+const (
+	plusW   = 16.0 // the add button's own place, right of the rings
+	cardPet = 38.0 // how high the animal can be in the small window
+)
+
+// account is the line under a ring: the plan and the name before the @, together and apart.
+func account(s *Service) (one, plan, name string) {
+	if s.State != "ok" {
+		return
+	}
+	plan = s.Plan
+	name, _, _ = strings.Cut(s.Account, "@")
+	switch {
+	case plan == "":
+		one = name
+	case name == "":
+		one = plan
+	default:
+		one = plan + " · " + name
+	}
+	return
+}
 
 // drawCard draws the small window. seat is how solid its ground is, from 0 to 1.
 // want is the width the person has pulled it to, in units; it is never narrower than what it holds.
@@ -332,21 +359,35 @@ func drawCard(l Look, t Texter, u, seat float64, docks bool, want float64) (*Can
 		}
 	}
 	rows := (n + cols - 1) / max(1, cols)
-	bodyH := 8 + ringCell*float64(rows) + 8 + 22 + 8
+	cellW, ringH, who := 0.0, ringCell, 0 // who: how many lines the accounts take
+	if n > 0 {
+		cellW = (left - 22 - plusW) / float64(cols)
+		for _, s := range l.Services {
+			if one, plan, name := account(s); one != "" {
+				who = max(who, 1)
+				if !l.NoWho && plan != "" && name != "" && t.Width(one, 10*u, false) > (cellW-3)*u {
+					who = 2
+				}
+			}
+		}
+		ringH += float64(who) * 14
+	}
+	bodyH := 8 + ringH*float64(rows) + 8 + 22 + 8
 	if len(timed) > 0 {
 		bodyH += 8 + float64(len(timed))*9 + 14 + 6
 	}
 	var pet Box
 	if l.Pet != nil && right == 0 { // without the readings it lives under the rings
-		bodyH += 34
+		bodyH += 42
 	}
 	pcH, each, hill := 0.0, 57.0, 26.0
 	if len(l.Gauges) > 0 {
-		if l.Pet != nil && len(l.Gauges) > 2 && rows < 2 {
-			each, hill = 48, 18
+		if l.Pet != nil && len(l.Gauges) > 2 { // as high as the left side leaves room for
+			each = clamp((bodyH-11-40)/float64(len(l.Gauges)), 48, 57)
+			hill = math.Min(26, each-30)
 		}
 		if pcH = 10 + float64(len(l.Gauges))*each - 9 + 10; l.Pet != nil {
-			pcH += 32
+			pcH += 40
 		}
 	}
 	wide, high := left+right, cardBar+math.Max(bodyH, pcH)
@@ -393,7 +434,7 @@ func drawCard(l Look, t Texter, u, seat float64, docks bool, want float64) (*Can
 		c.box((13+float64(i%3)*4.6)*u, (12+float64(i/3)*4.6)*u, 2*u, 2*u, u, soft, .8)
 	}
 	x := wide - 16
-	for _, name := range []string{"menu", "", "fade", "theme", "pc", "", "all", "dock", "refresh", "hide"} {
+	for _, name := range []string{"menu", "", "fade", "theme", "pc", "", "all", "dock", "hide"} {
 		if name == "" {
 			c.box((x+5)*u, 9*u, math.Max(1, u), 13*u, 0, hair, hairA)
 			x -= 7
@@ -403,9 +444,6 @@ func drawCard(l Look, t Texter, u, seat float64, docks bool, want float64) (*Can
 			continue
 		}
 		a := .82
-		if name == "refresh" && l.Busy {
-			a = .35
-		}
 		if name == "pc" && len(l.Gauges) == 0 {
 			a = .4
 		}
@@ -421,24 +459,48 @@ func drawCard(l Look, t Texter, u, seat float64, docks bool, want float64) (*Can
 		spot(x-12, 2, 24, 27, do)
 		x -= 23
 	}
-	if left > 0 {
+	if left > 0 || n == 0 {
 		var last time.Time
 		for _, s := range l.Services {
 			if s.At.After(last) {
 				last = s.At
 			}
 		}
-		at, word := 32.0, ago(last, l.Now, false)
+		at := 32.0
+		if n == 0 {
+			at = 56 // the add button stands first
+		}
 		if fresh {
 			newSign(p, at*u, 9*u, 28*u, 13*u)
 			spot(at-4, 2, 36, 27, "ver")
 			at += 34
 		}
-		if tip := tipOf(l, l.Tip); tip != "" {
+		// when it was checked, and beside it the arrow that checks again; it keeps its place while other words show
+		room := x + 8 - at - 22
+		word := ""
+		if n > 0 {
+			word = fitting(t, checked(last, l.Now, false, l.Busy), 10*u, room*u)
+		}
+		slot := t.Width(word, 10*u, false) / u
+		if tip := tipOf(l, l.Tip); tip != "" && l.Tip != "refresh" {
 			word = tr(tip)
 		}
 		if l.Say != "" {
 			word = l.Say
+		}
+		if n > 0 {
+			ax, a := at+slot+11, .82
+			if slot == 0 {
+				ax = at + 6
+			}
+			if l.Tip == "refresh" {
+				c.box((ax-10)*u, 5.5*u, 20*u, 20*u, 6*u, ink, .12)
+				a = 1
+			}
+			p.sign(func(p pen) { roundArrow(p, ax, 15.5, mix(ink, l.card(), .2), a, l.Spin) })
+			if spot(ax-11, 2, 22, 27, "refresh"); t.Width(word, 10*u, false)/u > slot { // longer than the time: after the arrow
+				at = ax + 14
+			}
 		}
 		if at+t.Width(word, 10*u, false)/u < x+8 {
 			put(word, at, 15.5, 10, false, soft, 1, 0)
@@ -462,10 +524,10 @@ func drawCard(l Look, t Texter, u, seat float64, docks bool, want float64) (*Can
 		add(40, 15.5)
 	} else {
 		add(left-18, y+32)
-		cell := (left - 22 - plusW) / float64(cols)
+		cell := cellW
 		for i, s := range l.Services {
 			if i > 0 && i%cols == 0 {
-				y += ringCell
+				y += ringH
 			}
 			cx := 11 + cell*(float64(i%cols)+.5)
 			if last := n - n%cols; i >= last { // a last row that is not full stands in the middle
@@ -478,8 +540,32 @@ func drawCard(l Look, t Texter, u, seat float64, docks bool, want float64) (*Can
 				p.lamp(cx+23, y+9, 14, []rgb{green, amber, red}[k], "!")
 			}
 			spot(cx-cell/2, y, cell, ringCell, "s:"+s.Key)
+			if one, plan, name := account(s); one != "" && l.NoWho {
+				a := .16
+				if l.Tip == "who" {
+					a = .3
+				}
+				w := math.Min(cell-16, 54)
+				c.box((cx-w/2)*u, (y+ringCell+1.5)*u, w*u, 5*u, 2.5*u, ink, a)
+				spot(cx-cell/2, y+ringCell, cell, 14, "who")
+			} else if one != "" {
+				if who == 1 {
+					put(one, cx, y+ringCell+3, 10, false, soft, .95, 1)
+				} else {
+					if plan == "" {
+						plan, name = name, ""
+					}
+					put(plan, cx, y+ringCell+3, 10, false, soft, .95, 1)
+					put(fitText(t, name, 10*u, (cell-3)*u), cx, y+ringCell+17, 10, false, soft, .95, 1)
+				}
+			}
 		}
-		y += ringCell + 8
+		if who > 0 && !l.NoWho {
+			top := y - ringH*float64(rows-1) + ringCell + 3 + 7*float64(who-1)
+			coverSign(p, l, left-18, top, l.Tip == "who")
+			spot(left-27, top-9, 22, 18, "who")
+		}
+		y += ringH + 8
 		if len(l.News) > 0 {
 			nw := l.News[l.Turn%len(l.News)]
 			c.box(11*u, y*u, (left-22)*u, 22*u, 7*u, ink, .065)
@@ -535,8 +621,8 @@ func drawCard(l Look, t Texter, u, seat float64, docks bool, want float64) (*Can
 		}
 		if l.Pet != nil && right == 0 {
 			floor := high - 8
-			pet = Box{int(14 * u), int((floor - 30) * u), int((wide - 28) * u), int(30 * u)}
-			spot(0, floor-32, wide, 40, petDo)
+			pet = Box{int(14 * u), int((floor - cardPet) * u), int((wide - 28) * u), int(cardPet * u)}
+			spot(0, floor-cardPet-2, wide, cardPet+10, petDo)
 		}
 		for _, h := range []int{6, 12, 18, 24} {
 			if len(timed) == 0 {
@@ -564,11 +650,11 @@ func drawCard(l Look, t Texter, u, seat float64, docks bool, want float64) (*Can
 			graph(p, l, g, left+12, y, wide-left-24, hill, soft)
 			y += each
 		}
-		spot(left, cardBar, wide-left, y-cardBar, "pc")
+		spot(left, cardBar, wide-left, y-cardBar-8, "pc")
 		if l.Pet != nil {
-			y = math.Min(high-8, y+30)
-			pet = Box{int((left + 12) * u), int((y - 30) * u), int((wide - left - 24) * u), int(30 * u)}
-			spot(left, y-32, wide-left, 40, petDo)
+			y = math.Min(high-8, y+cardPet)
+			pet = Box{int((left + 12) * u), int((y - cardPet) * u), int((wide - left - 24) * u), int(cardPet * u)}
+			spot(left, y-cardPet-2, wide-left, cardPet+10, petDo)
 		}
 	}
 	return ground, spots, pet

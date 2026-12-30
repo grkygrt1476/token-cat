@@ -39,6 +39,7 @@ func init() {
 				a.mu.Lock()
 				for i, used := range []float64{41, 62} {
 					s := a.svc[i]
+					s.Account, s.Plan = "cat@example.com", []string{"Plus", "Max"}[i]
 					s.State, s.At, s.Meters = "ok", now, []Meter{{"5시간", 5, used, now.Add(2 * time.Hour)}, {"주간", 168, used / 2, now.Add(70 * time.Hour)}}
 				}
 				a.mu.Unlock()
@@ -57,7 +58,20 @@ func init() {
 				a.talk(a.strips[0])
 			})
 			picture("m3-talk")
-			on(func() { fail(a.talker != nil, "the pet says nothing"); a.hideBubble(); a.press(a.strips[0], "takeoff") })
+			on(func() {
+				fail(len(a.notes) > 0, "nothing about the limits")
+				a.hideBubble()
+				a.tell(a.strips[0], []Note{{Text: "이 추세라면 Claude 5시간 한도가 간당간당해.. 오후 10시쯤 바닥나", Key: "claude", Color: a.svc[1].Color}, {Text: "Codex 주간 한도 82% 썼어. 아껴 쓰자", Key: "codex", Color: a.svc[0].Color}, {Text: "산타도 1년에 한 번 오는데.. 리셋은 매일 오네"}})
+			})
+			picture("m3b-stack")
+			on(func() { a.mouse(a.bubble, 2, 60, 30); fail(a.spread, "the stack does not open") })
+			picture("m3c-open")
+			on(func() {
+				fail(a.talker != nil, "the pet says nothing")
+				a.hideBubble()
+				a.strips[1].set.Off = false // without a new reading, which would find no account here
+				a.redraw()
+			})
 			picture("m4-window")
 			w := a.strips[1]
 			on(func() {
@@ -79,13 +93,12 @@ func init() {
 				fail(!w.set.Hidden["grok"] && a.panelOn, "Grok was not added")
 			})
 			picture("m6-added")
-			go func() {
-				picture("m7-menu")
-				exec.Command("/usr/bin/osascript", "-e", `tell application "System Events" to key code 53`).Run()
-			}()
-			tryNext <- func() { a.closePanel(); a.menu(a.strips[0]) }
+			closed := make(chan struct{})
+			tryNext <- func() { a.closePanel(); a.menu(a.strips[0]); close(closed) }
 			a.wake(msgScan, 0)
-			time.Sleep(4 * time.Second)
+			picture("m7-menu")
+			on(endMenu)
+			<-closed
 			on(func() {
 				a.mu.Lock()
 				a.vers.list = []Edition{{Num: "99.0", Date: time.Now(), Notes: "· x"}, {Num: version, Notes: notes}}
