@@ -231,8 +231,6 @@ int tcMenuPick(uintptr_t h) {
 	return tcPicked;
 }
 
-void tcMenuEnd(void) { [(NSMenu *)menus.firstObject cancelTrackingWithoutAnimation]; }
-
 /* ---------- questions and the clipboard ---------- */
 
 int tcAsk(const char *title, const char *text, const char *yes, const char *no) {

@@ -6,7 +6,9 @@ bad=()
 mkdir -p out/pictures
 defaults write -g AppleLanguages -array ko en # the pictures in Korean
 ./tools/mac/build.sh 9.0 grkygrt1476/none tryout || exit 1
-TOKENCAT_PICTURES="$PWD/out/pictures" perl -e 'alarm 120; exec @ARGV' out/TokenCat.app/Contents/MacOS/TokenCat > out/try.txt 2>&1
+(sleep 150; pkill -9 -x TokenCat) & watch=$! # it must not wait for ever
+TOKENCAT_PICTURES="$PWD/out/pictures" out/TokenCat.app/Contents/MacOS/TokenCat > out/try.txt 2>&1
+kill $watch 2>/dev/null
 cat out/try.txt
 grep -q 'tried out' out/try.txt || bad+=('it did not come to the end')
 grep -q 'BAD' out/try.txt && bad+=('something did not work, see above')

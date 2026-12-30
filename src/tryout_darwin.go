@@ -97,7 +97,8 @@ func init() {
 			tryNext <- func() { a.closePanel(); a.menu(a.strips[0]); close(closed) }
 			a.wake(msgScan, 0)
 			picture("m7-menu")
-			on(endMenu)
+			// not from here: the menu was opened on the first thread's own queue, so nothing else on it runs until it is closed
+			exec.Command("/usr/bin/osascript", "-e", `tell application "System Events" to key code 53`).Run()
 			<-closed
 			on(func() {
 				a.mu.Lock()
