@@ -12,7 +12,8 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
+        id: code
       - uses: actions/setup-go@v6
         with:
           go-version: stable
@@ -21,15 +22,15 @@ jobs:
         shell: pwsh
         run: ./store/try.ps1
       - name: install it (Windows PowerShell)
-        if: always()
+        if: always() && steps.code.outcome == 'success'
         shell: powershell
         run: ./store/try-install.ps1
       - name: install it (PowerShell 7)
-        if: always()
+        if: always() && steps.code.outcome == 'success'
         shell: pwsh
         run: ./store/try-install.ps1
       - name: the files for winget
-        if: always()
+        if: always() && steps.code.outcome == 'success'
         shell: pwsh
         run: |
           go build -trimpath -ldflags "-H windowsgui -s -w" -o out/TokenCat.exe .
