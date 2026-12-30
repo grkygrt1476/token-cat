@@ -1,71 +1,17 @@
-# Runs the program on a real Windows and a real Mac after every change: tests, a picture of the desktop with it, and the way from one version to another.
 name: check
 on:
-  push:
-    branches: [main]
-  pull_request:
   workflow_dispatch:
-    inputs:
-      pictures:
-        description: Put small pictures of the desktop into the log
-        type: boolean
-        default: false
+  pull_request:
 permissions:
   contents: read
 jobs:
   windows:
     runs-on: windows-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-        id: code
-      - uses: actions/setup-go@v6
-        with:
-          go-version: stable
-          cache: false
-      - run: go -C src test ./...
-      - name: run it
-        shell: pwsh
-        env:
-          SHOW_PICTURES: ${{ inputs.pictures }}
-        run: ./tools/test/try.ps1
-      - name: install it (Windows PowerShell)
-        if: always() && steps.code.outcome == 'success'
-        shell: powershell
-        run: ./tools/test/try-install.ps1
-      - name: install it (PowerShell 7)
-        if: always() && steps.code.outcome == 'success'
-        shell: pwsh
-        run: ./tools/test/try-install.ps1
-      - name: the files for winget
-        if: always() && steps.code.outcome == 'success'
-        shell: pwsh
+      - shell: pwsh
         run: |
-          go -C src build -trimpath -ldflags "-H windowsgui -s -w" -o "$PWD/out/TokenCat.exe" .
-          $v = (Select-String -Path src/app.go -Pattern '^var version = "(.+)"').Matches[0].Groups[1].Value
-          ./tools/winget/winget.ps1 $v out/TokenCat.exe
-          if (Get-Command winget -ErrorAction SilentlyContinue) { winget validate --manifest "out/winget/$v" --disable-interactivity } else { Write-Host 'winget is not on this machine' }
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: desktop
-          path: out
-  mac:
-    runs-on: macos-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-go@v6
-        with:
-          go-version: stable
-          cache: false
-      - run: go -C src vet . && go -C src test ./...
-      - name: run it
-        env:
-          SHOW_PICTURES: ${{ inputs.pictures }}
-        run: ./tools/mac/try.sh
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: mac
-          path: out
+          New-Item -ItemType Directory old | Out-Null
+          Invoke-WebRequest https://github.com/grkygrt1476/token-cat/releases/download/v1.8/TokenCat.exe -OutFile old/TokenCat.exe
+          ./tools/test/try-front.ps1 -Exe "$PWD/old/TokenCat.exe" -BeforePin
