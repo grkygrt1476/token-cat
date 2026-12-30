@@ -258,7 +258,7 @@ func (a *app) refresh(keys ...string) {
 	for _, key := range keys {
 		a.mu.Lock()
 		s := a.find(key)
-		if s == nil || readers[key] == nil || a.busy[key] || !a.wanted(key) || auto && s.State == "login" && (key == "gemini" || key == "copilot") { // these two might open a sign-in page each time
+		if s == nil || s.Hand || readers[key] == nil || a.busy[key] || !a.wanted(key) || auto && s.State == "login" && (key == "gemini" || key == "copilot") { // these two might open a sign-in page each time
 			a.mu.Unlock()
 			continue
 		}
@@ -277,6 +277,12 @@ func (a *app) refresh(keys ...string) {
 				return readers[key]()
 			}()
 			a.mu.Lock()
+			if s.Hand { // changed to manual entry meanwhile
+				a.busy[key] = false
+				a.mu.Unlock()
+				a.wake(msgRead, 0)
+				return
+			}
 			switch {
 			case err == nil:
 				if s.State == "ok" && wasReset(s.Meters, m) {
@@ -313,6 +319,9 @@ func (a *app) refresh(keys ...string) {
 			if whom { // for the eye only: it is kept nowhere
 				account, plan := whoIs(key)
 				a.mu.Lock()
+				if s.Hand {
+					account, plan = "", ""
+				}
 				if s.Account = account; plan != "" {
 					s.Plan = plan
 				}
@@ -332,8 +341,7 @@ func signsIn(s *Service, menu bool) bool {
 func (a *app) connect(key string, menu bool) {
 	a.mu.Lock()
 	s := a.find(key)
-	again, name, tool, site, hand := !signsIn(s, menu), s.title(), s.Tool, s.Site, s.Hand
-	busy := a.busy[key]
+	hand := s.Hand
 	if !a.wanted(key) { // asked for, so shown
 		for _, x := range a.strips {
 			x.set.Hidden[key] = false
@@ -346,19 +354,64 @@ func (a *app) connect(key string, menu bool) {
 		a.openPanel(a.here(), key)
 		return
 	}
+	a.link(key, menu)
+}
+
+// noInstall uses a service without its official program: its numbers are copied from its page.
+func (a *app) noInstall(key string) {
+	if !byHand(key) {
+		return
+	}
+	s := a.here()
+	if a.panelOn {
+		s = a.anchor
+	}
+	a.closePanel()
+	a.keep(key, func(k *Kept) { k.Hand = true })
+	a.openPanel(s, key)
+}
+
+// automatic goes back from that to the official program.
+func (a *app) automatic(key string) {
+	a.mu.Lock()
+	if k := a.set.Kept[key]; k != nil {
+		k.Hand = false
+	}
+	s := a.find(key)
+	s.Hand, s.State, s.Meters, s.At = false, "", nil, time.Time{}
+	a.mu.Unlock()
+	a.save()
+}
+
+// link signs in with the official program, which is installed first when it is missing.
+func (a *app) link(key string, menu bool) {
+	a.mu.Lock()
+	s := a.find(key)
+	again, name, tool, site, hand, busy := !signsIn(s, menu), s.title(), s.Tool, s.Site, s.Hand, a.busy[key]
+	a.mu.Unlock()
 	if busy {
 		return
 	}
-	if again {
+	install := program(key) == ""
+	if again || hand && !install {
+		if hand {
+			a.automatic(key)
+		}
 		a.refresh(key)
 		a.redraw()
 		return
 	}
-	install := program(key) == ""
 	if install {
-		if ask(fmt.Sprintf(tr("%s 연결"), name), fmt.Sprintf(tr("%s 한도를 불러오려면 공식 프로그램(%s)이 필요합니다.\n\n%s에서 다운로드해 설치한 뒤 브라우저에서 로그인합니다. 계속하시겠습니까?"), name, tool, site), 0x24) != 6 {
+		without := ""
+		if byHand(key) && !hand {
+			without = "\n\n" + tr("설치하지 않고 쓰려면 대시보드에서 '설치 없이 사용'을 선택하세요.")
+		}
+		if ask(fmt.Sprintf(tr("%s 연결"), name), fmt.Sprintf(tr("%s 한도를 불러오려면 공식 프로그램(%s)이 필요합니다.\n\n%s에서 다운로드해 설치한 뒤 브라우저에서 로그인합니다. 계속하시겠습니까?"), name, tool, site)+without, 0x24) != 6 {
 			return
 		}
+	}
+	if hand {
+		a.automatic(key)
 	}
 	a.mu.Lock()
 	a.busy[key] = true
@@ -839,6 +892,10 @@ func (a *app) press(s *strip, do string) {
 		a.togglePanel(s, "pc")
 	case strings.HasPrefix(do, "connect:"):
 		a.connect(do[8:], false)
+	case strings.HasPrefix(do, "hand:"):
+		a.noInstall(do[5:])
+	case strings.HasPrefix(do, "auto:"):
+		a.link(do[5:], false)
 	}
 }
 
@@ -1480,12 +1537,15 @@ func (a *app) tick(id uintptr) {
 // wear puts the kept numbers on the subscriptions; call it with the lock held.
 func (a *app) wear() {
 	for _, s := range a.svc {
-		if !s.Hand {
-			continue
-		}
 		k := a.set.Kept[s.Key]
 		if k == nil {
 			k = &Kept{}
+		}
+		if byHand(s.Key) && k.Hand && !s.Hand {
+			s.Hand, s.Account, s.Plan, s.Why = true, "", "", ""
+		}
+		if !s.Hand {
+			continue
 		}
 		k.wear(s)
 	}
@@ -1506,7 +1566,7 @@ func (a *app) keep(key string, change func(*Kept)) {
 }
 
 func (a *app) pasteUsage(key string) {
-	ms := pageMeters(a.copied(), (&Kept{}).usual(key), time.Now())
+	ms := copiedMeters(key, a.copied(), time.Now())
 	if len(ms) == 0 {
 		ask(appName(), "클립보드에서 사용량을 찾을 수 없습니다.\n\n사용량 페이지에서 전체 복사(Ctrl+A, Ctrl+C) 후 다시 시도해 주세요.\n막대를 클릭해 직접 설정할 수도 있습니다.", 0x40)
 		return
@@ -1517,8 +1577,7 @@ func (a *app) pasteUsage(key string) {
 // blank is the limit that is set by hand before anything was pasted.
 func (k *Kept) blank(key string) {
 	if len(k.Meters) == 0 {
-		h := k.usual(key)
-		k.Meters = []Meter{{Label: hoursLabel(h), Hours: h}}
+		k.Meters = noMeters(key)
 	}
 }
 

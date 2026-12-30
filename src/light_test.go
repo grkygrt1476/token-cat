@@ -534,6 +534,20 @@ func TestNew(t *testing.T) {
 	}
 	l.New = ""
 	panel("n_cursor", l, "cursor")
+	l.Services = pick("claude", "codex")
+	l.Services[0].State, l.Services[1].State = "missing", "missing"
+	l.Services[1].Hand, l.Services[1].State = true, "hand"
+	for only, want := range map[string]string{"claude": "hand:claude", "codex": "auto:codex", "": "hand:claude"} {
+		found := false
+		for _, s := range panel("n_noinstall_"+only, l, only) {
+			found = found || s.Do == want
+		}
+		if !found {
+			t.Error("no", want, "in", only)
+		}
+	}
+	l.Services = pick("codex", "claude", "perplexity", "cursor", "grok")
+	l.Services[4].State = "missing"
 	panel("n_grok", l, "grok")
 	panel("n_pc", l, "pc")
 

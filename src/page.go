@@ -27,6 +27,7 @@ var (
 	reIso     = regexp.MustCompile(`(\d{4})[-./]\s?(\d{1,2})[-./]\s?(\d{1,2})`)
 	reDayMon  = regexp.MustCompile(`\b(\d{1,2})\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*`)
 	reShortIn = regexp.MustCompile(`(?i)(?:\bin\s+|:\s*|\()?(?:(\d+)\s*d(?:ays?)?)?\s*(?:(\d+)\s*h(?:ours?|rs?)?)?\s*(?:(\d+)\s*m(?:in(?:ute)?s?)?)?\b`)
+	reKoWeek  = regexp.MustCompile(`([일월화수목금토])요일|\(([일월화수목금토])\)`)
 	reWeekday = regexp.MustCompile(`(?i)\b(sun|mon|tues?|wed(?:nes)?|thur?s?|fri|sat(?:ur)?)(?:day)?\b`)
 )
 
@@ -39,9 +40,10 @@ func resetAny(words string, now time.Time) time.Time {
 			return now.Add(time.Duration(num(m[1])*7*24*60+num(m[2])*24*60+num(m[3])*60+num(m[4])) * time.Minute)
 		}
 	}
-	hour, minute, clocked := 0, 0, false
+	hour, minute, clocked, korean := 0, 0, false, false
 	if m := reKoClock.FindStringSubmatch(words); m != nil {
 		hour, minute, clocked = num(m[2])%12, num(m[3]+m[4]), true
+		korean = true
 		if m[1] == "오후" {
 			hour += 12
 		}
@@ -75,8 +77,13 @@ func resetAny(words string, now time.Time) time.Time {
 	if t := resetFrom(low, now); !t.IsZero() && !clocked {
 		return t
 	}
-	if m := reWeekday.FindStringSubmatch(low); m != nil {
-		want := strings.Index("sunmontuewedthufrisat", strings.ToLower(m[1])[:3]) / 3
+	want := -1
+	if m := reKoWeek.FindStringSubmatch(words); m != nil {
+		want = strings.Index("일월화수목금토", m[1]+m[2]) / len("일")
+	} else if m := reWeekday.FindStringSubmatch(low); m != nil {
+		want = strings.Index("sunmontuewedthufrisat", m[1][:3]) / 3
+	}
+	if want >= 0 {
 		t := time.Date(l.Year(), l.Month(), l.Day(), hour, minute, 0, 0, time.Local).AddDate(0, 0, (want-int(l.Weekday())+7)%7)
 		if !t.After(now) {
 			t = t.AddDate(0, 0, 7)
@@ -87,6 +94,13 @@ func resetAny(words string, now time.Time) time.Time {
 		if m[1]+m[2]+m[3] != "" {
 			return now.Add(time.Duration(num(m[1])*24*60+num(m[2])*60+num(m[3])) * time.Minute)
 		}
+	}
+	if korean {
+		t := time.Date(l.Year(), l.Month(), l.Day(), hour, minute, 0, 0, time.Local)
+		if strings.Contains(words, "내일") || !t.After(now) {
+			t = t.AddDate(0, 0, 1)
+		}
+		return t
 	}
 	if clocked {
 		return resetFrom(low, now)
@@ -247,6 +261,121 @@ func pageMeters(text string, usual float64, now time.Time) []Meter {
 	return out
 }
 
+var (
+	reSession = regexp.MustCompile(`(?i)current session|현재 세션`)
+	reAll     = regexp.MustCompile(`(?i)all models|모든 모델`)
+	reHeading = regexp.MustCompile(`(?i)^weekly limits?$|^this week$|learn more|^주간 (사용 )?한도$|^이번 주$|자세히|알아보기`)
+	reExtra   = regexp.MustCompile(`(?i)^extra usage|^usage credits|^추가 사용량|^사용 크레딧`)
+	reScope   = regexp.MustCompile(`(?i)\s*(?:only|전용|만)$`)
+)
+
+// claudePage reads what is copied from Claude's usage page. There the reset stands above the share, where other pages have it below.
+func claudePage(text string, now time.Time) (list []Meter) {
+	var lines []string
+	for _, l := range strings.Split(strings.ReplaceAll(text, "\r", "\n"), "\n") {
+		if l = strings.Join(strings.Fields(l), " "); l != "" {
+			lines = append(lines, l)
+		}
+	}
+	start := -1
+	for i, l := range lines {
+		if reSession.MatchString(l) {
+			start = i
+			break
+		}
+	}
+	if start < 0 {
+		return nil
+	}
+	lines = lines[start:]
+	for i, l := range lines {
+		if reExtra.MatchString(l) { // money, not a limit of the plan
+			lines = lines[:i]
+			break
+		}
+	}
+	share := func(i int) bool { return i >= 0 && i < len(lines) && rePct.MatchString(lines[i]) }
+	again := func(i int) bool {
+		return i >= 0 && i < len(lines) && !share(i) && reAgain.MatchString(lines[i])
+	}
+	above, below := 0, 0
+	for i := range lines {
+		if share(i) && again(i-1) {
+			above++
+		}
+		if share(i) && again(i+1) {
+			below++
+		}
+	}
+	when := func(l string) time.Time {
+		r := reAgain.FindStringIndex(l)
+		if r == nil {
+			return time.Time{}
+		}
+		t := resetAny(l[r[1]:], now)
+		if t.IsZero() {
+			t = resetAny(l[:r[0]], now)
+		}
+		if !t.After(now) {
+			return time.Time{}
+		}
+		return t
+	}
+	from, seen := 0, map[string]bool{}
+	for i, l := range lines {
+		if !share(i) {
+			continue
+		}
+		at := rePct.FindStringSubmatchIndex(l)
+		used, _ := strconv.ParseFloat(l[at[2]:at[3]], 64)
+		if reLeft.MatchString(l) && !reUsed.MatchString(l) {
+			used = 100 - used
+		}
+		m, name, session, all := Meter{Label: "주간", Hours: 168, Used: clamp(used, 0, 100), Reset: when(l[at[1]:])}, "", false, false
+		for k := from; k <= i; k++ {
+			q := lines[k]
+			if k == i {
+				q = bare(l[:at[0]])
+			}
+			if again(k) {
+				if above >= below && m.Reset.IsZero() {
+					m.Reset = when(q)
+				}
+				continue
+			}
+			session, all = session || reSession.MatchString(q), all || reAll.MatchString(q)
+			if name == "" && !reHeading.MatchString(q) {
+				name = bare(reScope.ReplaceAllString(q, ""))
+			}
+		}
+		if below > above && again(i+1) {
+			m.Reset = when(lines[i+1])
+		}
+		from = i + 1
+		switch {
+		case session:
+			m.Label, m.Hours = "5시간", 5
+		case !all && name != "":
+			m.Label = meterName(name, 168)
+		}
+		if !seen[m.Label] && len(list) < 4 {
+			seen[m.Label] = true
+			list = append(list, m)
+		}
+	}
+	return
+}
+
+// copiedMeters finds the limits of one service in what was copied.
+func copiedMeters(key, text string, now time.Time) []Meter {
+	if key == "claude" {
+		if l := claudePage(text, now); len(l) > 0 {
+			return l
+		}
+	}
+	return pageMeters(text, (&Kept{}).usual(key), now)
+}
+
 // meterName is what a limit is called here: its length in Korean, after its own name where that says more.
 func meterName(name string, hours float64) string {
 	long := hoursLabel(hours)
@@ -254,7 +383,7 @@ func meterName(name string, hours float64) string {
 		long = "하루"
 	}
 	low := strings.ToLower(name)
-	for _, w := range []string{"weekly", "week", "monthly", "month", "5-hour", "five-hour", "5 hour", "five hour", "5h", "daily", "limits", "limit", "quota", "current", "session", "plan", "models", "model", "included", "total", "주간", "월간", "한도", "이번 주", "이번 달"} {
+	for _, w := range []string{"weekly", "week", "monthly", "month", "5-hour", "five-hour", "5 hour", "five hour", "5h", "daily", "limits", "limit", "quota", "current", "session", "plan", "models", "model", "included", "total", "5시간", "주간", "월간", "한도", "이번 주", "이번 달"} {
 		low = strings.ReplaceAll(low, w, " ")
 	}
 	if low = strings.Join(strings.FieldsFunc(low, func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) && r != '+' }), " "); low == "" || low == "gemini" {
@@ -458,13 +587,23 @@ type Kept struct {
 	Page   string    `json:"page,omitempty"`
 	Meters []Meter   `json:"meters,omitempty"`
 	At     time.Time `json:"at"`
+	Hand   bool      `json:"hand,omitempty"` // chosen over the official program, where there is one
 }
 
 func (k *Kept) usual(key string) float64 {
-	if key == "perplexity" {
+	if key == "perplexity" || byHand(key) {
 		return 168
 	}
 	return 730
+}
+
+// noMeters are the limits that are shown and can be set before anything was pasted.
+func noMeters(key string) (list []Meter) {
+	if byHand(key) {
+		list = append(list, Meter{Label: "5시간", Hours: 5})
+	}
+	h := (&Kept{}).usual(key)
+	return append(list, Meter{Label: hoursLabel(h), Hours: h})
 }
 
 // roll starts a limit's next period when the last one is over: nobody else would set the number back to nothing.
@@ -472,7 +611,9 @@ func (k *Kept) roll(now time.Time) (changed bool) {
 	for i := range k.Meters {
 		m := &k.Meters[i]
 		for n := 0; !m.Reset.IsZero() && !m.Reset.After(now) && n < 600; n++ {
-			if m.Used, changed = 0, true; m.Hours >= 660 && m.Hours <= 760 {
+			if m.Used, changed = 0, true; k.Hand && m.Hours == 5 { // the next one starts with the next message, whenever that is
+				m.Reset = time.Time{}
+			} else if m.Hours >= 660 && m.Hours <= 760 {
 				m.Reset = m.Reset.AddDate(0, 1, 0)
 			} else {
 				m.Reset = m.Reset.Add(time.Duration(math.Max(1, m.Hours) * float64(time.Hour)))
