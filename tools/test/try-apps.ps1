@@ -23,16 +23,30 @@ $i = New-Object Drawing.Bitmap $b.Width, $b.Height
 [Drawing.Graphics]::FromImage($i).CopyFromScreen(0, 0, 0, 0, $i.Size); $i.Save("$PWD/out/apps.png")
 '--- processes'
 Get-Process | Where-Object ProcessName -Match 'claude|codex|chatgpt' | ForEach-Object { "$($_.ProcessName) $($_.Path)" } | Sort-Object -Unique
-'--- folders'
-Get-ChildItem "$env:LOCALAPPDATA\OpenAI", "$env:APPDATA\Claude", "$env:LOCALAPPDATA\Packages\Claude_*\LocalCache\Roaming", "$env:LOCALAPPDATA\Packages\OpenAI*\LocalCache", "$env:LOCALAPPDATA\Claude*", "$env:USERPROFILE\.codex" -Recurse -Depth 4 -ErrorAction SilentlyContinue | Select-Object -First 200 | ForEach-Object FullName
-'--- anything called claude.exe or codex.exe'
-Get-ChildItem $env:LOCALAPPDATA, $env:APPDATA -Recurse -Include claude.exe, codex.exe -ErrorAction SilentlyContinue | ForEach-Object FullName
-Get-AppxPackage | Where-Object Name -Match 'claude|codex|openai|chatgpt' | ForEach-Object { Get-ChildItem $_.InstallLocation -Recurse -Include claude.exe, codex.exe -ErrorAction SilentlyContinue } | ForEach-Object FullName
-'--- started from outside'
-foreach ($f in $found) {
-  $f.FullName
-  try { & $f.FullName --version 2>&1 | Out-String } catch { "failed: $_" }
-  if ($f.Name -eq 'claude.exe') { & $f.FullName auth status --json 2>&1 | Out-String } else { & $f.FullName login status 2>&1 | Out-String }
+$codex = (Get-AppxPackage OpenAI.Codex).InstallLocation + '\app\resources\codex.exe'
+"--- the packaged codex from outside, as $(whoami), elevated: $(([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole('Administrators'))"
+try { & $codex --version 2>&1 | Out-String } catch { "failed: $_" }
+'without elevation:'
+Set-Content "$env:PUBLIC\low.cmd" "@`"$codex`" --version > `"$env:PUBLIC\low.txt`" 2>&1`r`n@echo exit %errorlevel% >> `"$env:PUBLIC\low.txt`""
+runas /trustlevel:0x20000 "$env:PUBLIC\low.cmd"; Start-Sleep 8; Get-Content "$env:PUBLIC\low.txt" -ErrorAction SilentlyContinue
+(Get-Acl $codex).Access | ForEach-Object { "$($_.IdentityReference) $($_.FileSystemRights)" }
+'--- what the apps say about their programs'
+Get-ChildItem "$env:LOCALAPPDATA\Packages\OpenAI*\LocalCache\Local\Codex\Logs", "$env:APPDATA\Claude\logs" -Recurse -File -ErrorAction SilentlyContinue | ForEach-Object {
+  "== $($_.FullName)"
+  Select-String -Path $_.FullName -Pattern 'codex\.exe', 'OpenAI\\+Codex\\+bin', 'claude-code', 'CCD', 'cli.?path', 'binary' | Select-Object -First 15 | ForEach-Object { $_.Line.Substring(0, [Math]::Min(400, $_.Line.Length)) }
+}
+'--- as the apps leave them once they are in use: copies of the real programs at the places seen on a computer in use'
+New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\OpenAI\Codex\bin\0123456789abcdef" | Out-Null
+Copy-Item $codex "$env:LOCALAPPDATA\OpenAI\Codex\bin\0123456789abcdef\codex.exe"
+irm https://claude.ai/install.ps1 | iex 2>&1 | Select-Object -Last 5
+$to = "$env:LOCALAPPDATA\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Roaming\Claude\claude-code\2.1.0\0123456789ab"
+New-Item -ItemType Directory -Force $to | Out-Null
+Copy-Item -LiteralPath "$HOME\.local\bin\claude.exe" "$to\claude.exe"
+Remove-Item "$HOME\.local\bin\claude.exe", "$HOME\.local\share\claude" -Recurse -Force -ErrorAction SilentlyContinue
+Get-ChildItem $places -Recurse -Include claude.exe, codex.exe -ErrorAction SilentlyContinue | ForEach-Object {
+  $_.FullName
+  try { & $_.FullName --version 2>&1 | Out-String } catch { "failed: $_" }
+  if ($_.Name -eq 'claude.exe') { & $_.FullName auth status --json 2>&1 | Out-String } else { & $_.FullName login status 2>&1 | Out-String }
 }
 '--- Token Cat'
 $env:CGO_ENABLED = '0'
