@@ -15,8 +15,8 @@ import (
 var repo = "grkygrt1476/token-cat"
 
 // notes is what this version brought, for the history.
-const notes = "· 창을 맨 앞에 고정하는 버튼\n· 창이 다른 창 뒤로 밀려나면 자동으로 다시 앞으로" +
-	"\nEnglish\n· A button that keeps the window always on top\n· The window comes back when it falls behind others"
+const notes = "· 창을 맨 앞에 고정하는 버튼\n· 창이 다른 창 뒤로 밀려나면 자동으로 다시 앞으로\n· GitHub Actions 사용량 표시 (비공개 레포)" +
+	"\nEnglish\n· A button that keeps the window always on top\n· The window comes back when it falls behind others\n· GitHub Actions usage for private repositories"
 
 var errNone = errors.New("404")
 
