@@ -1,10 +1,11 @@
 <p align="center"><img src="icon.png" width="96" alt="TokenCat"></p>
 <h1 align="center">TokenCat</h1>
-<p align="center">See your AI plan usage at a glance, right in the Windows taskbar</p>
+<p align="center">AI plan usage dashboard, with a cat</p>
 <p align="center"><a href="../README.md">한국어</a> · <b>English</b></p>
 <p align="center">
 <a href="https://github.com/grkygrt1476/token-cat/releases/latest"><img src="https://img.shields.io/github/v/release/grkygrt1476/token-cat?label=release" alt="Release"></a>
 <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4" alt="Windows 10 | 11">
+<img src="https://img.shields.io/badge/macOS-13%2B-555555" alt="macOS 13+">
 <a href="../LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT License"></a>
 </p>
 
@@ -14,20 +15,32 @@
 
 - **AI usage monitoring**: shows limits and reset times for Claude, Codex (GPT), Gemini, GitHub Copilot and Grok automatically.
 - **Limit alerts**: notifies you at 80% and 95%, or when a limit is likely to run out before it resets.
-- **System monitoring**: CPU, RAM and GPU (NVIDIA) usage alongside.
-- **Taskbar or window**: pin it to the taskbar or detach it as a window.
+- **System monitoring**: CPU, RAM and GPU usage alongside. (On Windows, NVIDIA GPUs only)
+- **Taskbar, menu bar or window**: it lives in the taskbar on Windows and in the menu bar on the Mac, and detaches as a window.
 - **Custom characters**: replace the default cat with pixel art made by your AI. It speaks up now and then; add your own lines or turn it off.
 - **Multiple monitors, light and dark mode, Korean and English**.
 
 ## Installation
 
-Run this in PowerShell. Windows 10 and 11 are supported.
+### Windows 10 / 11
+
+Run this in PowerShell.
 
 ```powershell
 irm https://raw.githubusercontent.com/grkygrt1476/token-cat/main/install.ps1 | iex
 ```
 
-To uninstall, use **Installed apps** in Windows Settings.
+To uninstall: Windows Settings > **Installed apps**
+
+### macOS 13 or later (beta)
+
+Run this in the Terminal. Apple silicon and Intel are both supported.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/grkygrt1476/token-cat/main/install.sh | bash
+```
+
+To uninstall: move TokenCat from the Applications folder to the Trash
 
 ## Usage
 
@@ -36,8 +49,8 @@ To uninstall, use **Installed apps** in Windows Settings.
 | Click a ring | View details, connect an account |
 | **+** button | Add or remove services |
 | Right-click | Settings (visible items, layout, view, language and more) |
-| Drag | Move it, or detach it as a window |
-| Hover over CPU·RAM and click **×** | Hide system usage |
+| Drag | Move it, or detach it as a window (Mac: the detach button in the dashboard) |
+| Hover over CPU·RAM and click **×** | Hide system usage (Mac: right-click menu) |
 | Hover over an hour square | See that hour's usage (window mode) |
 | Click the character | Change the character, add lines |
 
@@ -62,13 +75,15 @@ Automatic connections need each service's official program. If it isn't installe
 
 - Passwords, cookies and sign-in tokens are never read or stored. You sign in through each service's official program and your browser.
 - Usage data is never sent anywhere. The only address the app contacts itself is GitHub, to check for updates, and you can turn that off in the settings.
-- The install script only installs a file that matches the SHA-256 listed on GitHub. ([install.ps1](../install.ps1))
-- Settings are stored in `%APPDATA%\TokenCat`.
+- The install script only installs a file that matches the SHA-256 listed on GitHub. ([install.ps1](../install.ps1), [install.sh](../install.sh))
+- Settings are stored in `%APPDATA%\TokenCat` (Windows) or `~/Library/Application Support/TokenCat` (Mac).
 
 <details>
 <summary><b>Manual installation</b></summary>
 
-Download `TokenCat.exe` from [Releases](https://github.com/grkygrt1476/token-cat/releases/latest) and run it. The app is not code-signed, so Windows may show "Windows protected your PC". If the file came from this repository, choose **More info > Run anyway**. If a work PC blocks it, contact your administrator.
+**Windows**: download `TokenCat.exe` from [Releases](https://github.com/grkygrt1476/token-cat/releases/latest) and run it. The app is not code-signed, so Windows may show "Windows protected your PC". If the file came from this repository, choose **More info > Run anyway**. If a work PC blocks it, contact your administrator.
+
+**Mac**: the app is not notarized by Apple, so macOS may block a copy downloaded with a browser. Installing with the Terminal command above is recommended.
 </details>
 
 <details>
@@ -78,7 +93,8 @@ All you need is Go. There are no external libraries.
 
 ```
 go -C src test .
-go -C src build -ldflags "-H windowsgui -s -w" -o TokenCat.exe .
+go -C src build -ldflags "-H windowsgui -s -w" -o TokenCat.exe .   # Windows
+./tools/mac/build.sh                                               # Mac (needs Xcode command line tools)
 ```
 
 - Services: `src/model.go` / English text: `src/words.go` / default character: `src/pets/cat.txt` / lines: `src/pets/lines.en.txt`
@@ -90,3 +106,7 @@ go -C src build -ldflags "-H windowsgui -s -w" -o TokenCat.exe .
 [MIT](../LICENSE)
 
 A personal project, not affiliated with OpenAI, Anthropic, Google, GitHub, xAI, Perplexity or Cursor. Service names are trademarks of their owners.
+
+## Contact
+
+Bug reports, feature requests and anything else: [grkygrt1476@gmail.com](mailto:grkygrt1476@gmail.com)

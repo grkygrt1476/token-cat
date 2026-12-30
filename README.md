@@ -1,10 +1,11 @@
 <p align="center"><img src="docs/icon.png" width="96" alt="TokenCat"></p>
 <h1 align="center">토큰캣 · TokenCat</h1>
-<p align="center">Windows 작업 표시줄에서 AI 구독 사용량을 한눈에 확인하는 위젯</p>
+<p align="center">AI 구독 사용량 대시보드 with 고양이</p>
 <p align="center"><b>한국어</b> · <a href="docs/README.en.md">English</a></p>
 <p align="center">
 <a href="https://github.com/grkygrt1476/token-cat/releases/latest"><img src="https://img.shields.io/github/v/release/grkygrt1476/token-cat?label=release" alt="Release"></a>
 <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4" alt="Windows 10 | 11">
+<img src="https://img.shields.io/badge/macOS-13%2B-555555" alt="macOS 13+">
 <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT License"></a>
 </p>
 
@@ -14,20 +15,32 @@
 
 - **AI 사용량 모니터링**: Claude, Codex(GPT), Gemini, GitHub Copilot, Grok의 한도와 리셋 시간을 자동으로 표시합니다.
 - **한도 알림**: 사용량이 80%, 95%에 도달하거나 리셋 전에 소진될 것으로 예상되면 알려 줍니다.
-- **시스템 모니터링**: CPU, RAM, GPU(NVIDIA) 사용률을 함께 표시합니다.
-- **작업 표시줄 고정 / 창 모드**: 작업 표시줄에 고정하거나 창으로 분리해 사용할 수 있습니다.
+- **시스템 모니터링**: CPU, RAM, GPU 사용률을 함께 표시합니다. (Windows의 GPU는 NVIDIA만 지원)
+- **작업 표시줄 · 메뉴 막대 · 창 모드**: Windows에서는 작업 표시줄, Mac에서는 메뉴 막대에 표시되며 창으로 분리할 수 있습니다.
 - **캐릭터 커스터마이징**: 기본 고양이 대신 AI로 만든 픽셀 아트 캐릭터를 적용할 수 있습니다. 가끔 말풍선으로 한마디씩 하며, 대사는 직접 추가하거나 끌 수 있습니다.
 - **다중 모니터, 라이트/다크 모드, 한국어/영어**를 지원합니다.
 
 ## 설치
 
-PowerShell에서 아래 명령어를 실행하세요. Windows 10, 11을 지원합니다.
+### Windows 10 / 11
+
+PowerShell에서 아래 명령어를 실행하세요.
 
 ```powershell
 irm https://raw.githubusercontent.com/grkygrt1476/token-cat/main/install.ps1 | iex
 ```
 
-제거는 Windows 설정의 **설치된 앱**에서 할 수 있습니다.
+제거: Windows 설정 > **설치된 앱**
+
+### macOS 13 이상 (베타)
+
+터미널에서 아래 명령어를 실행하세요. Apple Silicon과 Intel을 모두 지원합니다.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/grkygrt1476/token-cat/main/install.sh | bash
+```
+
+제거: 응용 프로그램 폴더의 TokenCat을 휴지통으로 이동
 
 ## 사용법
 
@@ -36,8 +49,8 @@ irm https://raw.githubusercontent.com/grkygrt1476/token-cat/main/install.ps1 | i
 | 링 클릭 | 상세 사용량 확인, 계정 연결 |
 | **+** 버튼 | 서비스 추가 및 제거 |
 | 우클릭 | 설정 (표시 항목, 레이아웃, 보기 방식, 언어 등) |
-| 드래그 | 위치 이동, 창으로 분리 |
-| CPU·RAM에 마우스를 올린 뒤 **×** 클릭 | 시스템 정보 숨기기 |
+| 드래그 | 위치 이동, 창으로 분리 (Mac은 대시보드의 분리 버튼) |
+| CPU·RAM에 마우스를 올린 뒤 **×** 클릭 | 시스템 정보 숨기기 (Mac은 우클릭 메뉴) |
 | 시간대별 칸에 마우스 올리기 | 해당 시간의 사용량 확인 (창 모드) |
 | 캐릭터 클릭 | 캐릭터 변경, 대사 추가 |
 
@@ -62,13 +75,15 @@ irm https://raw.githubusercontent.com/grkygrt1476/token-cat/main/install.ps1 | i
 
 - 비밀번호, 쿠키, 로그인 토큰을 읽거나 저장하지 않습니다. 로그인은 각 서비스의 공식 프로그램과 브라우저에서 진행됩니다.
 - 사용량 데이터를 외부로 전송하지 않습니다. 앱이 직접 접속하는 주소는 업데이트 확인용 GitHub뿐이며, 설정에서 끌 수 있습니다.
-- 설치 스크립트는 GitHub에 등록된 SHA-256과 일치하는 파일만 설치합니다. ([install.ps1](install.ps1))
-- 설정은 `%APPDATA%\TokenCat`에 저장됩니다.
+- 설치 스크립트는 GitHub에 등록된 SHA-256과 일치하는 파일만 설치합니다. ([install.ps1](install.ps1), [install.sh](install.sh))
+- 설정은 `%APPDATA%\TokenCat`(Windows), `~/Library/Application Support/TokenCat`(Mac)에 저장됩니다.
 
 <details>
 <summary><b>수동 설치</b></summary>
 
-[Releases](../../releases/latest)에서 `TokenCat.exe`를 다운로드해 실행하세요. 코드 서명이 없어 "Windows의 PC 보호" 창이 표시될 수 있습니다. 이 저장소에서 받은 파일이 맞다면 **추가 정보 > 실행**을 선택하세요. 회사 PC에서 차단되는 경우 관리자에게 문의하세요.
+**Windows**: [Releases](../../releases/latest)에서 `TokenCat.exe`를 다운로드해 실행하세요. 코드 서명이 없어 "Windows의 PC 보호" 창이 표시될 수 있습니다. 이 저장소에서 받은 파일이 맞다면 **추가 정보 > 실행**을 선택하세요. 회사 PC에서 차단되는 경우 관리자에게 문의하세요.
+
+**Mac**: Apple 공증을 받지 않은 앱이라, 브라우저로 받으면 실행이 차단될 수 있습니다. 위의 터미널 명령어로 설치하는 것을 권장합니다.
 </details>
 
 <details>
@@ -78,7 +93,8 @@ Go만 있으면 빌드할 수 있으며, 외부 라이브러리를 사용하지 
 
 ```
 go -C src test .
-go -C src build -ldflags "-H windowsgui -s -w" -o TokenCat.exe .
+go -C src build -ldflags "-H windowsgui -s -w" -o TokenCat.exe .   # Windows
+./tools/mac/build.sh                                               # Mac (Xcode 명령어 도구 필요)
 ```
 
 - 서비스 목록: `src/model.go` / 영어 문구: `src/words.go` / 기본 캐릭터: `src/pets/cat.txt` / 대사: `src/pets/lines.txt`
@@ -90,3 +106,7 @@ go -C src build -ldflags "-H windowsgui -s -w" -o TokenCat.exe .
 [MIT](LICENSE)
 
 OpenAI, Anthropic, Google, GitHub, xAI, Perplexity, Cursor와 관련 없는 개인 프로젝트입니다. 각 서비스의 이름은 해당 회사의 상표입니다.
+
+## 문의
+
+버그 신고, 기능 제안, 그 밖의 문의: [grkygrt1476@gmail.com](mailto:grkygrt1476@gmail.com)

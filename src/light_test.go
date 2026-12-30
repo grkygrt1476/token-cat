@@ -556,6 +556,13 @@ func TestNew(t *testing.T) {
 }
 
 func TestReleases(t *testing.T) {
+	defer func(s string) { assetEnd = s }(assetEnd)
+	assetEnd = "-mac.zip" // each system takes its own file
+	two := `[{"tag_name":"v2.0","assets":[{"name":"TokenCat.exe","browser_download_url":"https://github.com/me/x/releases/download/v2.0/TokenCat.exe","digest":"sha256:` + strings.Repeat("cd", 32) + `"},{"name":"TokenCat-mac.zip","browser_download_url":"https://github.com/me/x/releases/download/v2.0/TokenCat-mac.zip","digest":"sha256:` + strings.Repeat("ab", 32) + `"}]}]`
+	if l, err := readReleases([]byte(two), "me/x"); err != nil || len(l) != 1 || !strings.HasSuffix(l[0].URL, "TokenCat-mac.zip") || l[0].Digest != strings.Repeat("ab", 32) {
+		t.Error("the Mac's file", l, err)
+	}
+	assetEnd = ".exe"
 	d := strings.Repeat("ab", 32)
 	in := `[{"tag_name":"v1.10","body":"## 바뀐 것\r\n- **하나**\n* 둘\n\nFull Changelog: x","published_at":"2027-01-02T03:04:05Z","assets":[{"name":"notes.txt","browser_download_url":"https://github.com/me/x/releases/download/v1.10/notes.txt"},{"name":"TokenCat.exe","browser_download_url":"https://github.com/me/x/releases/download/v1.10/TokenCat.exe","digest":"sha256:` + d + `","size":7}]},
 	{"tag_name":"v1.9","assets":[{"name":"TokenCat.exe","browser_download_url":"https://github.com/me/x/releases/download/v1.9/TokenCat.exe","digest":null}]},

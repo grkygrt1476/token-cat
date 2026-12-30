@@ -57,7 +57,7 @@ PackageName: TokenCat
 PackageUrl: https://github.com/grkygrt1476/token-cat
 License: MIT
 LicenseUrl: https://github.com/grkygrt1476/token-cat/blob/main/LICENSE
-ShortDescription: See your AI plan usage at a glance in the Windows taskbar
+ShortDescription: AI plan usage dashboard, with a cat
 Description: Shows how much of your Claude, Codex (GPT), Gemini, Copilot and Grok limits is used, next to CPU, GPU and RAM, right in the Windows taskbar.
 Moniker: tokencat
 Tags:
@@ -79,7 +79,7 @@ PackageIdentifier: $id
 PackageVersion: "$Version"
 PackageLocale: ko-KR
 PackageName: 토큰캣
-ShortDescription: Windows 작업 표시줄에서 AI 구독 사용량을 확인하는 위젯
+ShortDescription: AI 구독 사용량 대시보드 with 고양이
 Description: Claude, Codex(GPT), Gemini, Copilot, Grok의 한도 사용량과 CPU, GPU, RAM을 Windows 작업 표시줄에서 한눈에 확인합니다.
 ManifestType: locale
 ManifestVersion: $m
