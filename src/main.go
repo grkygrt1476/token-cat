@@ -48,6 +48,7 @@ type strip struct {
 	scale          float64
 	spots          []Spot
 	hover, dirty   bool
+	onPet          bool // the pointer is on the animal
 	shown          bool
 	tucked         bool       // put away until the tray icon is pressed
 	cw, ch         int        // the small window's size when it was last drawn
@@ -95,6 +96,13 @@ type app struct {
 	beat      int
 	sheet     []uint8
 	form      *form
+	talker    *strip // whose animal speaks now, and the way its balloon points
+	tail      int
+	talkW     int
+	talkH     int
+	talkNext  time.Time
+	lastLine  string
+	resetAt   time.Time // when a long limit was last seen to start anew
 	vers      versions
 	lock      uintptr
 	leaving   bool
@@ -308,6 +316,9 @@ func (a *app) refresh(keys ...string) {
 			a.mu.Lock()
 			switch {
 			case err == nil:
+				if s.State == "ok" && wasReset(s.Meters, m) {
+					a.resetAt, a.talkNext = time.Now(), time.Time{}
+				}
 				s.State, s.Why, s.Meters, s.Plan, s.At = "ok", "", m, plan, time.Now()
 				a.hist[key] = addPoint(a.hist[key], weekly(m), s.At)
 				b, _ := json.Marshal(a.hist)
@@ -990,7 +1001,7 @@ func (a *app) warn() {
 
 func (a *app) hideBubble() {
 	if a.bubbleOn {
-		a.bubbleOn = false
+		a.bubbleOn, a.talker = false, nil
 		u("ShowWindow", a.bubble, 0)
 	}
 }
@@ -1252,7 +1263,7 @@ func (a *app) say(who, text string) {
 	x, y := a.beside(s, c.W, c.H)
 	show(a.bubble, c, x, y, 255)
 	u("ShowWindow", a.bubble, 8)
-	a.bubbleOn, a.bubbleTill = true, time.Now().Add(5*time.Second)
+	a.bubbleOn, a.talker, a.bubbleTill = true, nil, time.Now().Add(5*time.Second)
 }
 
 func (a *app) float(s *strip, vertical bool) {
@@ -1681,9 +1692,14 @@ func (a *app) proc(h uintptr, m uint32, w, l uintptr) uintptr {
 				a.refresh("auto")
 			}
 		}
+		if on := !s.down && hit(s.spots, lx, ly) == "pet"; on != s.onPet {
+			if s.onPet = on; on {
+				a.talk(s)
+			}
+		}
 		if !s.down && s.set.Float && !s.set.Strip { // the name of the button under the pointer
 			do := ""
-			if at := hit(s.spots, lx, ly); at == "add" || ly < cardBar*s.scale*s.set.Zoom {
+			if at := hit(s.spots, lx, ly); at == "add" || strings.HasPrefix(at, "h:") || ly < cardBar*s.scale*s.set.Zoom {
 				do = at
 			}
 			if do != s.tip {
@@ -1700,7 +1716,7 @@ func (a *app) proc(h uintptr, m uint32, w, l uintptr) uintptr {
 			}
 		}
 		if s != nil {
-			s.hover, s.dirty, s.tip = false, true, ""
+			s.hover, s.dirty, s.tip, s.onPet = false, true, "", false
 			a.place(s)
 		}
 		return 0
@@ -1879,6 +1895,14 @@ func (a *app) tick(id uintptr) {
 				a.paint(s)
 			}
 		}
+		if s := a.talker; s != nil && a.bubbleOn { // the balloon goes along
+			if !s.shown || s.box.W == 0 || s.dragging || a.pet == nil {
+				a.hideBubble()
+				return
+			}
+			x, y := a.mouth()
+			u("SetWindowPos", a.bubble, 0, uintptr(x), uintptr(y), 0, 0, 0x15)
+		}
 	case 2:
 		a.alive()
 		if try := a.try; try != "" && time.Since(a.lastRead) > 6*time.Second {
@@ -1920,6 +1944,12 @@ func (a *app) tick(id uintptr) {
 			a.lookForNew()
 		}
 		a.warn()
+		a.mu.Lock()
+		due := time.Now().After(a.talkNext)
+		a.mu.Unlock()
+		if due {
+			a.talk(a.here())
+		}
 	}
 }
 
@@ -2014,6 +2044,7 @@ func main() {
 	go a.watchTaskbar()
 	go a.watchGPU()
 	a.tray(0)
+	a.talkNext = time.Now().Add(3 * time.Minute)
 	u("SetTimer", a.main, 1, 250, 0)
 	u("SetTimer", a.main, 2, 2000, 0)
 	u("SetTimer", a.main, 3, 30000, 0)

@@ -96,6 +96,15 @@ try {
 
   # the buttons, pressed as a person does: + shows Grok, and hides the computer's readings
   Key '{ESC}'
+  Point 90 300
+  Point 77 344 # the first hour of the day
+  Start-Sleep 1
+  Picture '5b-hour'
+  Point 515 232 # the cat
+  Start-Sleep 1
+  Picture '5c-talk'
+  Point 700 600
+  Start-Sleep 6
   Click 394 130
   Picture '6-add'
   Key '{DOWN 6}{ENTER}'
@@ -132,6 +141,9 @@ try {
   Point $x ($top + 7)
   Start-Sleep 1
   Picture '8-strip'
+  Point 511 ($top + 24)
+  Start-Sleep 1
+  Picture '8a-talk'
   Click $x ($top + 7)
   Start-Sleep 1
   Picture '8b-hidden'

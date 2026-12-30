@@ -16,7 +16,7 @@
 - **Limit alerts**: notifies you at 80% and 95%, or when a limit is likely to run out before it resets.
 - **System monitoring**: CPU, RAM and GPU (NVIDIA) usage alongside.
 - **Taskbar or window**: pin it to the taskbar or detach it as a window.
-- **Custom characters**: replace the default cat with pixel art made by your AI.
+- **Custom characters**: replace the default cat with pixel art made by your AI. It speaks up now and then; add your own lines or turn it off.
 - **Multiple monitors, light and dark mode, Korean and English**.
 
 ## Installation
@@ -38,7 +38,8 @@ To uninstall, use **Installed apps** in Windows Settings.
 | Right-click | Settings (visible items, layout, view, language and more) |
 | Drag | Move it, or detach it as a window |
 | Hover over CPU·RAM and click **×** | Hide system usage |
-| Click the character | Change the character |
+| Hover over an hour square | See that hour's usage (window mode) |
+| Click the character | Change the character, add lines |
 
 When a new version is out, your character tells you in a speech bubble. Update or restore an earlier version from the version history.
 
@@ -80,7 +81,7 @@ go -C src test .
 go -C src build -ldflags "-H windowsgui -s -w" -o TokenCat.exe .
 ```
 
-- Services: `src/model.go` / English text: `src/words.go` / default character: `src/pets/cat.txt`
+- Services: `src/model.go` / English text: `src/words.go` / default character: `src/pets/cat.txt` / lines: `src/pets/lines.en.txt`
 - Push a tag such as `v1.9` to a fork to create a release automatically. Builds made that way follow the fork's updates.
 </details>
 

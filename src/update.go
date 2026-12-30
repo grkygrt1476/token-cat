@@ -24,8 +24,8 @@ import (
 var repo = "grkygrt1476/token-cat"
 
 // notes is what this version brought, for the history.
-const notes = "· + 버튼으로 서비스 추가·제거\n· CPU·RAM 바로 숨기기\n· 업데이트가 있으면 캐릭터가 말풍선으로 알림\n· 메뉴 구성과 문구 개선" +
-	"\nEnglish\n· Add or remove services with the + button\n· Hide CPU·RAM in one click\n· Your character announces updates\n· Clearer menus and wording"
+const notes = "· + 버튼으로 서비스 추가·제거\n· CPU·RAM 바로 숨기기\n· 업데이트가 있으면 캐릭터가 말풍선으로 알림\n· 캐릭터가 말풍선으로 한마디 (직접 추가 가능)\n· 시간대별 사용량을 칸에서 바로 확인\n· 메뉴 구성과 문구 개선" +
+	"\nEnglish\n· Add or remove services with the + button\n· Hide CPU·RAM in one click\n· Your character announces updates\n· Your character has things to say, and you can add lines\n· Hover over an hour to read its usage\n· Clearer menus and wording"
 
 const programFile = "TokenCat.exe"
 

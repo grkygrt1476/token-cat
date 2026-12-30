@@ -1,0 +1,40 @@
+# What the character says, one per line. The word in [ ] is when:
+# any time / after a reset / low from 80% / out at the limit / night after midnight
+
+[any]
+Santa comes once a year. Resets come daily
+Reset forecast: sunny again
+Great point! You are so right!
+Change one line, please (47 files edited)
+All tests pass! (tests deleted)
+Works on my machine
+final_FINAL_v7_really
+Vibe coding. Do not disturb
+Just one more prompt
+Context compacted. Who are you?
+Not a bug, a feature
+AI writes it, I answer for it
+Saying thanks costs tokens
+Asked for a plan, got a deploy
+
+[reset]
+Another reset?! Even Santa comes once a year
+Whoever pressed reset is an angel
+Token rich today
+Full tank. Run everything!
+
+[low]
+There go my tokens..
+Easy.. it's a long week
+Maybe lower the effort?
+
+[out]
+Out of tokens. Coding by hand now
+Forced to log off
+Now? I was almost done..
+Snacking until the reset
+
+[night]
+Even bugs sleep at this hour
+I'll see the sunrise before the reset
+Sorry, tomorrow me

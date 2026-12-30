@@ -74,6 +74,7 @@ var english = map[string]string{
 	"연결 필요": "not connected", "로그인 필요": "sign-in needed", "로그인 중": "signing in", "불러오기 실패": "failed to load", "입력 필요": "no data yet",
 	"%s 리셋": "resets %s", "새로고침 중": "refreshing", "불러오는 중": "loading", "표시할 데이터가 없습니다": "No data yet",
 	"%s 리셋 · %s": "resets %s · %s", "투명도 %d%%": "Transparency %d%%",
+	"주간 한도 %.1f%%": "%.1f%% of weekly limit", "사용 없음": "no usage",
 	// times
 	"일요일": "Sun", "월요일": "Mon", "화요일": "Tue", "수요일": "Wed", "목요일": "Thu", "금요일": "Fri", "토요일": "Sat",
 	"곧": "soon", "%d분 후": "in %dm", "%d시간 후": "in %dh", "%d일 후": "in %dd",
@@ -129,6 +130,8 @@ var english = map[string]string{
 	"캐릭터 추가": "Add character", "AI에게 보낼 수정 요청을 복사할까요?": "Copy a fix request to send to your AI?",
 	"방금 만든 픽셀 아트에 오류가 있어. %s\n같은 형식으로 수정해서 PET 1부터 끝까지 코드 블록 하나로 다시 보내 줘.": "There is an error in your pixel art. %s\nPlease fix it in the same format and send it again as one code block, from PET 1 to the end.",
 	"내 캐릭터": "My character", "파일을 저장할 수 없습니다.": "The file could not be saved.", "‘%s’ 추가 완료": "‘%s’ added", "캐릭터를 클릭해 변경하거나 숨길 수 있습니다": "Click it to change or hide it",
+	"말풍선 표시": "Show speech bubbles", "대사 추가": "Add lines",
+	"# 캐릭터가 할 말을 한 줄에 하나씩 입력하고 저장하세요. 바로 적용됩니다.\n# 상황별 대사: [reset] 리셋 후, [low] 80% 이상, [out] 한도 소진, [night] 새벽\n\n[any]\n": "# Type what your character should say, one line each, and save. It applies right away.\n# For certain moments: [reset] after a reset, [low] from 80% used, [out] at the limit, [night] after midnight\n\n[any]\n",
 	"고양이": "Cat", "숨기기": "Hide", "AI 프롬프트 복사": "Copy AI prompt", "클립보드에서 추가": "Add from clipboard",
 	"캐릭터 폴더 열기": "Open characters folder", "프롬프트를 복사했습니다": "Prompt copied", "ChatGPT나 Claude에 붙여넣고 원하는 캐릭터를 입력하세요": "Paste it into ChatGPT or Claude and describe your character",
 	"‘%s’의 색상 값이 올바르지 않습니다: %s": "Invalid color for ‘%s’: %s", "캐릭터 데이터를 찾을 수 없습니다. PET 1부터 전체를 복사했는지 확인해 주세요.": "No character data found. Make sure you copied everything from PET 1.",

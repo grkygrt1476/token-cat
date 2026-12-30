@@ -217,11 +217,11 @@ func tell(p pen, l Look, x, y, wide float64, tail int) {
 		half := 2.6 * u * (1 - i/(3.5*u))
 		switch tail {
 		case 0:
-			p.c.box(x+w/2-half, y+h-1+i, half*2, 1, 0, l.ink(), 1)
+			p.c.box(x+w/2-half, math.Floor(y+h)-1+i, half*2, 1, 0, l.ink(), 1)
 		case -1:
-			p.c.box(x+1-i, y+h*.55-half, 1, half*2, 0, l.ink(), 1)
+			p.c.box(math.Ceil(x)+1-i, y+h*.55-half, 1, half*2, 0, l.ink(), 1)
 		case 1:
-			p.c.box(x+w-2+i, y+h*.55-half, 1, half*2, 0, l.ink(), 1)
+			p.c.box(math.Floor(x+w)-2+i, y+h*.55-half, 1, half*2, 0, l.ink(), 1)
 		}
 	}
 	p.text(whatToSay, x+w/2, y+h/2-.3*u, 8*u, true, l.card(), 1, 1)

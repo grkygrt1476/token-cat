@@ -4,7 +4,9 @@ package main
 
 import (
 	"fmt"
+	"math/rand"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -349,6 +351,9 @@ func (a *app) petMenu(m uintptr) {
 	}
 	add(291, "숨기기", a.set.Pet == "off")
 	u("AppendMenuW", m, 0x800, 0, 0)
+	add(295, "말풍선 표시", !a.set.Mute)
+	add(296, "대사 추가", false)
+	u("AppendMenuW", m, 0x800, 0, 0)
 	add(292, "AI 프롬프트 복사", false)
 	add(293, "클립보드에서 추가", false)
 	add(294, "캐릭터 폴더 열기", false)
@@ -368,7 +373,84 @@ func (a *app) petChoice(id int) {
 		a.pastePet()
 	case id == 294:
 		call(shell32, "ShellExecuteW", 0, wide("open"), wide(petDir()), 0, 0, 1)
+	case id == 295:
+		a.set.Mute = !a.set.Mute
+		a.save()
+		if a.set.Mute {
+			a.hideBubble()
+		} else {
+			a.talk(a.here())
+		}
+	case id == 296:
+		p := filepath.Join(dataDir(), "lines.txt")
+		if _, err := os.Stat(p); err != nil {
+			os.WriteFile(p, []byte(strings.ReplaceAll(tr("# 캐릭터가 할 말을 한 줄에 하나씩 입력하고 저장하세요. 바로 적용됩니다.\n# 상황별 대사: [reset] 리셋 후, [low] 80% 이상, [out] 한도 소진, [night] 새벽\n\n[any]\n"), "\n", "\r\n")), 0o600)
+		}
+		exec.Command("notepad.exe", p).Start()
 	case id >= 300 && id-300 < len(a.petList):
 		a.setPet(a.petList[id-300])
 	}
+}
+
+// talk has the animal on a strip say something, unless a message shows already or it is busy telling of a new version.
+func (a *app) talk(s *strip) {
+	if s == nil || !s.shown || s.box.W == 0 || a.pet == nil || a.set.Mute || a.bubbleOn || a.panelOn || s.dragging || a.leaving {
+		return
+	}
+	l := a.look(s)
+	if l.New != "" {
+		return
+	}
+	books := []map[string][]string{readLines(linesText)}
+	if inEnglish.Load() {
+		books[0] = readLines(linesTextEnglish)
+	}
+	if b, err := os.ReadFile(filepath.Join(dataDir(), "lines.txt")); err == nil && len(b) < 64<<10 {
+		books = append(books, readLines(string(b)))
+	}
+	a.mu.Lock()
+	reset := a.resetAt
+	a.mu.Unlock()
+	line := chooseLine(books, moods(l.Services, l.Now, reset), a.lastLine, rand.Intn)
+	if line == "" {
+		return
+	}
+	a.lastLine = line
+	a.talker, a.tail = s, 0
+	if m := workArea(s.win); !s.set.Float && !s.plan.flat || s.set.Float && s.set.Strip && !s.plan.flat { // tall: beside it
+		if a.tail = 1; s.at.L-m.L < 200 {
+			a.tail = -1
+		}
+	} else if s.at.T-m.T < 60 && !s.set.Float || s.set.Float && !s.set.Strip && float64(m.B-s.at.B) > 80*s.scale {
+		a.tail = 2 // under the small window it covers none of the readings
+	}
+	c := drawTalk(l, a.text, s.scale, line, a.tail)
+	a.talkW, a.talkH = c.W, c.H
+	x, y := a.mouth()
+	show(a.bubble, c, x, y, 255)
+	u("ShowWindow", a.bubble, 8)
+	a.bubbleOn, a.bubbleTill = true, time.Now().Add(5*time.Second)
+	a.talkNext = time.Now().Add(time.Duration(12+rand.Intn(9)) * time.Minute)
+}
+
+// mouth is where the balloon stands now, for the animal walks.
+func (a *app) mouth() (x, y int) {
+	s, gap := a.talker, int(3*a.talker.scale)
+	left, right, top := a.pet.stands(s.box, a.beat)
+	left, right, top = left+int(s.at.L), right+int(s.at.L), top+int(s.at.T)
+	middle, foot := (left+right)/2, int(s.at.T)+s.box.Y+s.box.H
+	switch a.tail {
+	case 1:
+		x, y = int(s.at.L)-a.talkW-gap, (top+foot-a.talkH)/2
+	case -1:
+		x, y = int(s.at.R)+gap, (top+foot-a.talkH)/2
+	case 2:
+		x, y = middle-a.talkW/2, int(s.at.B)+gap
+	default:
+		if x, y = middle-a.talkW/2, top-a.talkH-gap; !s.set.Float { // clear of the taskbar
+			y = int(s.at.T) - a.talkH - gap
+		}
+	}
+	m := monitorOf(s.win).All
+	return clampInt(x, int(m.L), max(int(m.L), int(m.R)-a.talkW)), clampInt(y, int(m.T), max(int(m.T), int(m.B)-a.talkH))
 }

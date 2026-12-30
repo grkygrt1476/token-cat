@@ -333,7 +333,22 @@ func TestCard(t *testing.T) {
 		}
 		save(t, n, c, f, rgb{60, 90, 120})
 	}
+	// a square of the hours can be read under the pointer; what is still to come has none
 	l.Light = false
+	for tip, want := range map[string]string{"h:claude:13": "Claude 13:00–14:00 · 주간 한도 1.3%", "h:codex:0": "Codex 00:00–01:00 · 주간 한도 0.5%", "h:codex:7": "Codex 07:00–08:00 · 데이터 없음", "h:claude:20": "Claude 20:00–21:00 · 주간 한도 2.0%"} {
+		l.Tip = tip
+		f := &fakeText{}
+		c, hits, _ := drawCard(l, f, 1.75, .97, true, 0)
+		got, said := map[string]bool{}, strings.Join(f.said, "|")
+		for _, s := range hits {
+			got[s.Do] = true
+		}
+		if !got[tip] || got["h:claude:21"] || !strings.Contains(said, want) || !strings.Contains(said, "06|12|18|24") {
+			t.Error(tip, said)
+		}
+		save(t, "card_"+strings.ReplaceAll(tip, ":", "_"), c, f, rgb{60, 90, 120})
+	}
+	l.Tip = ""
 	l.Gauges = nil
 	f := &fakeText{}
 	c, _, _ := drawCard(l, f, 1.75, .97, true, 0)

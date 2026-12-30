@@ -131,14 +131,6 @@ func clock(t time.Time) string {
 	return fmt.Sprintf("%s %d:%02d", half, h, t.Minute())
 }
 
-// hourMark is an hour of the day on the small window's scale.
-func hourMark(h int) string {
-	if inEnglish.Load() {
-		return time.Date(2000, 1, 1, h, 0, 0, 0, time.UTC).Format("3pm")
-	}
-	return fmt.Sprintf("%d시", h)
-}
-
 func sameDay(a, b time.Time) bool { return a.YearDay() == b.YearDay() && a.Year() == b.Year() }
 
 func dayClock(t, now time.Time) string {

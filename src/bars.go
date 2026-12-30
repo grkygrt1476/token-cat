@@ -35,6 +35,7 @@ type Settings struct {
 	Pet   string             `json:"pet"`   // "": the cat; "off"; or a drawing of the person's own, by its file's name
 	Lang  string             `json:"lang"`  // "", as Windows is; "ko"; "en"
 	Quiet bool               `json:"quiet"` // does not ask GitHub for new versions
+	Mute  bool               `json:"mute"`  // the animal says nothing but that there is a new version
 	Ver   int                `json:"ver"`
 	old   *BarSet            // from the first version, which knew one strip only
 }

@@ -502,6 +502,7 @@ func drawCard(l Look, t Texter, u, seat float64, docks bool, want float64) (*Can
 		}
 		y += 8
 		step := (left - 22) / 24
+		read, readX, readY := "", 0.0, 0.0 // the hour under the pointer, in words
 		hour := l.Now.Local().Hour()
 		for _, s := range timed {
 			use := l.Hours[s.Key]
@@ -520,7 +521,15 @@ func drawCard(l Look, t Texter, u, seat float64, docks bool, want float64) (*Can
 				case v >= .05:
 					col, a = s.Color, .45
 				}
-				c.box((11+step*float64(h))*u, y*u, (step-1.8)*u, 7*u, 2*u, col, a)
+				x := 11 + step*float64(h)
+				c.box(x*u, y*u, (step-1.8)*u, 7*u, 2*u, col, a)
+				if h <= hour {
+					spot(x-.9, y-1, step, 9, fmt.Sprintf("h:%s:%d", s.Key, h))
+				}
+				if do := fmt.Sprintf("h:%s:%d", s.Key, h); l.Tip == do {
+					c.edge((x-1)*u, (y-1)*u, (step+.2)*u, 9*u, 3*u, math.Max(1, 1.2*u), ink, .9)
+					read, readX, readY = hourLine(s, h, use), x+(step-1.8)/2, y
+				}
 			}
 			y += 9
 		}
@@ -529,11 +538,21 @@ func drawCard(l Look, t Texter, u, seat float64, docks bool, want float64) (*Can
 			pet = Box{int(14 * u), int((floor - 30) * u), int((wide - 28) * u), int(30 * u)}
 			spot(0, floor-32, wide, 40, petDo)
 		}
-		for _, h := range []int{6, 12, 18} {
+		for _, h := range []int{6, 12, 18, 24} {
 			if len(timed) == 0 {
 				break
 			}
-			put(hourMark(h), 11+step*float64(h), y+7, 9, false, soft, 1, 0)
+			align := 1
+			if h == 24 { // it ends with the row
+				align = 2
+			}
+			put(fmt.Sprintf("%02d", h), 11+step*float64(h)-.9, y+7, 9, false, soft, 1, align)
+		}
+		if read != "" {
+			w := t.Width(read, 10.5*u, true)/u + 16
+			x := clamp(readX-w/2, 6, math.Max(6, left-w-6))
+			c.box(x*u, (readY-24)*u, w*u, 20*u, 6*u, ink, 1)
+			put(read, x+8, readY-14, 10.5, true, l.card(), 1, 0)
 		}
 	}
 	if len(l.Gauges) > 0 {
@@ -627,6 +646,17 @@ func fitText(t Texter, s string, px, room float64) string {
 }
 
 /* ---------- the hours of today ---------- */
+
+// hourLine says what one square of the hours stands for.
+func hourLine(s *Service, h int, use map[int]float64) string {
+	what := "데이터 없음"
+	if v, ok := use[h]; ok {
+		if what = "사용 없음"; v >= .05 {
+			what = fmt.Sprintf(tr("주간 한도 %.1f%%"), v)
+		}
+	}
+	return fmt.Sprintf("%s %02d:00–%02d:00 · %s", s.full(), h, h+1, tr(what))
+}
 
 // Point is one reading of a subscription's weekly limit, kept to learn what was used when.
 type Point struct {
