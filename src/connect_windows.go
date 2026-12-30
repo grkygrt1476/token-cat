@@ -100,7 +100,7 @@ func connectScript(key string, install bool) string {
 		"copilot": {"GitHub Copilot", "winget install --id GitHub.Copilot -e --source winget",
 			"$p=(Get-ChildItem ($env:LOCALAPPDATA+'\\Microsoft\\WinGet\\Links\\copilot.exe'),($env:LOCALAPPDATA+'\\Microsoft\\WinGet\\Packages\\GitHub.Copilot_*\\copilot.exe') -ErrorAction SilentlyContinue | Select-Object -First 1).FullName", "login"},
 		"actions": {"GitHub", "winget install --id GitHub.cli -e --source winget",
-			"$p=@(($env:ProgramFiles+'\\GitHub CLI\\gh.exe'),($env:LOCALAPPDATA+'\\Programs\\GitHub CLI\\gh.exe'),($env:LOCALAPPDATA+'\\Microsoft\\WinGet\\Links\\gh.exe') | Where-Object { Test-Path $_ } | Select-Object -First 1", "auth refresh -h github.com -s user"},
+			"$p=(($env:ProgramFiles+'\\GitHub CLI\\gh.exe'),($env:LOCALAPPDATA+'\\Programs\\GitHub CLI\\gh.exe'),($env:LOCALAPPDATA+'\\Microsoft\\WinGet\\Links\\gh.exe') | Where-Object { Test-Path $_ } | Select-Object -First 1)", "auth refresh -h github.com -s user"},
 	}[key]
 	quote := func(s string) string { return "'" + strings.ReplaceAll(s, "'", "''") + "'" }
 	s := []string{"$Host.UI.RawUI.WindowTitle=" + quote(fmt.Sprintf(tr("%s 연결"), w.name)), "Write-Host " + quote(fmt.Sprintf(tr("%s 연결"), w.name))}
