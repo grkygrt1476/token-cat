@@ -3,7 +3,7 @@ $ErrorActionPreference = 'Stop'
 New-Item -ItemType Directory -Force out, out/run | Out-Null
 $env:CGO_ENABLED = '0'
 function Build($v, $to) {
-  go build -trimpath -ldflags "-H windowsgui -s -w -X main.version=$v -X main.repo=" -o $to .
+  go -C src build -trimpath -ldflags "-H windowsgui -s -w -X main.version=$v -X main.repo=" -o $to .
   if ($LASTEXITCODE) { throw "build $v failed" }
 }
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing

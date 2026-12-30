@@ -1,4 +1,4 @@
-# Writes the four files that the winget catalog needs for a published version, into out/winget. Usage: ./store/winget.ps1 1.7 [path of the exe]
+# Writes the four files that the winget catalog needs for a published version, into out/winget. Usage: ./tools/winget/winget.ps1 1.7 [path of the exe]
 param([Parameter(Mandatory)][string]$Version, [string]$File)
 $ErrorActionPreference = 'Stop'
 $id = 'grkygrt1476.TokenCat'

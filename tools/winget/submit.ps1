@@ -1,5 +1,5 @@
 # For the maintainer: offers the latest release to the winget catalog. In PowerShell:
-#   irm https://raw.githubusercontent.com/grkygrt1476/token-cat/main/store/submit.ps1 | iex
+#   irm https://raw.githubusercontent.com/grkygrt1476/token-cat/main/tools/winget/submit.ps1 | iex
 # It writes the four catalog files, has winget check them, and hands them to Microsoft's own tool (wingetcreate), which signs you in to
 # GitHub in your browser and opens a pull request in microsoft/winget-pkgs under your account.
 # Only up to the check, without sending anything: $env:TOKENCAT_DRY = '1'
@@ -19,7 +19,7 @@
   Push-Location $work
   try {
     Say "1. $v 등록 파일을 만듭니다" "1. Writing the catalog files for $v"
-    & ([scriptblock]::Create((Invoke-RestMethod "$raw/store/winget.ps1" -UseBasicParsing))) -Version $v
+    & ([scriptblock]::Create((Invoke-RestMethod "$raw/tools/winget/winget.ps1" -UseBasicParsing))) -Version $v
     $dir = Join-Path $work "out\winget\$v"
 
     Say '2. 형식을 확인합니다' '2. Checking them'

@@ -26,6 +26,7 @@ jobs:
       - uses: actions/setup-go@v6
         with:
           go-version: stable
+          cache: false
       - name: package
         shell: pwsh
         env:
@@ -33,7 +34,7 @@ jobs:
           PKG_PUBLISHER: ${{ inputs.publisher }}
           PKG_SHOWN: ${{ inputs.shown }}
           PKG_VERSION: ${{ inputs.version }}
-        run: ./store/package.ps1
+        run: ./tools/store/package.ps1
       - uses: actions/upload-artifact@v4
         with:
           name: TokenCat-msix

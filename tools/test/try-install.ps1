@@ -6,7 +6,7 @@ $web = "$PWD\out\web"
 New-Item -ItemType Directory -Force "$web\repos\me\cat\releases", out | Out-Null
 $port = 8731
 function Offer($v, $spoil) {
-  go build -trimpath -ldflags "-H windowsgui -s -w -X main.version=$v -X main.repo=" -o "$web\TokenCat.exe" .
+  go -C src build -trimpath -ldflags "-H windowsgui -s -w -X main.version=$v -X main.repo=" -o "$web\TokenCat.exe" .
   if ($LASTEXITCODE) { throw "build $v failed" }
   $sum = (Get-FileHash "$web\TokenCat.exe" -Algorithm SHA256).Hash.ToLower()
   if ($spoil) { $sum = '0' * 64 }

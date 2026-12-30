@@ -6,10 +6,10 @@ $full = '{0}.{1}.{2}.0' -f $v.Major, $v.Minor, [Math]::Max(0, $v.Build)
 $dir = 'out/package'
 New-Item -ItemType Directory -Force "$dir/Assets" | Out-Null
 $env:CGO_ENABLED = '0'
-go build -trimpath -ldflags "-H windowsgui -s -w -X main.version=$env:PKG_VERSION" -o "$dir/TokenCat.exe" .
+go -C src build -trimpath -ldflags "-H windowsgui -s -w -X main.version=$env:PKG_VERSION" -o "$PWD/$dir/TokenCat.exe" .
 if ($LASTEXITCODE) { throw 'build failed' }
-Copy-Item store/Assets/* "$dir/Assets"
-$x = Get-Content store/AppxManifest.xml -Raw -Encoding utf8
+Copy-Item tools/store/Assets/* "$dir/Assets"
+$x = Get-Content tools/store/AppxManifest.xml -Raw -Encoding utf8
 $safe = { param($s) [Security.SecurityElement]::Escape($s) }
 $x = $x.Replace('@NAME@', (& $safe $env:PKG_NAME)).Replace('@PUBLISHER@', (& $safe $env:PKG_PUBLISHER)).Replace('@SHOWN@', (& $safe $env:PKG_SHOWN)).Replace('@VERSION@', $full)
 [IO.File]::WriteAllText((Join-Path (Get-Location) "$dir/AppxManifest.xml"), $x, [Text.UTF8Encoding]::new($false))

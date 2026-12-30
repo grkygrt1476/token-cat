@@ -14,7 +14,7 @@ jobs:
         env:
           TOKENCAT_DRY: "1"
         run: |
-          irm https://raw.githubusercontent.com/${{ github.repository }}/main/store/submit.ps1 | iex
+          irm https://raw.githubusercontent.com/${{ github.repository }}/main/tools/winget/submit.ps1 | iex
           if ($LASTEXITCODE) { throw 'the files are not right' }
           $dir = Get-ChildItem "$env:TEMP\TokenCat-winget-*\out\winget\*" -Directory | Select-Object -Last 1
           Get-Content "$($dir.FullName)\*.installer.yaml", "$($dir.FullName)\*.ko-KR.yaml" -Encoding UTF8
@@ -24,8 +24,22 @@ jobs:
         run: |
           $bad = @()
           winget settings --enable LocalManifestFiles
-          winget install --manifest $env:DIR --silent --accept-package-agreements --accept-source-agreements --disable-interactivity
-          if ($LASTEXITCODE) { $bad += "winget install ended with $LASTEXITCODE" }
+          $w = Start-Process winget -ArgumentList 'install', '--manifest', $env:DIR, '--silent', '--accept-package-agreements', '--accept-source-agreements', '--disable-interactivity' -PassThru -NoNewWindow
+          $null = $w.Handle
+          if (-not $w.WaitForExit(90000)) { # what is it waiting for?
+            Get-CimInstance Win32_Process | Where-Object { $_.Name -match 'TokenCat|winget|smartscreen|explorer|consent|WindowsPackage' } | ForEach-Object { "$($_.ProcessId) <- $($_.ParentProcessId) $($_.CommandLine)" }
+            Get-Process | Where-Object MainWindowTitle | ForEach-Object { "window: $($_.ProcessName) '$($_.MainWindowTitle)'" }
+            Get-Content "$env:APPDATA\TokenCat\log.txt" -Encoding utf8 -ErrorAction SilentlyContinue
+            Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+            $b = [Windows.Forms.SystemInformation]::VirtualScreen
+            $i = New-Object Drawing.Bitmap $b.Width, $b.Height
+            [Drawing.Graphics]::FromImage($i).CopyFromScreen($b.Left, $b.Top, 0, 0, $i.Size)
+            $m = New-Object IO.MemoryStream; $i.Save($m, [Drawing.Imaging.ImageFormat]::Jpeg)
+            $t = [Convert]::ToBase64String($m.ToArray())
+            for ($n = 0; $n -lt $t.Length; $n += 4000) { Write-Host "PIC waiting $($t.Substring($n, [Math]::Min(4000, $t.Length - $n)))" }
+            throw 'winget install does not come to an end'
+          }
+          if ($w.ExitCode) { $bad += "winget install ended with $($w.ExitCode)" }
           Start-Sleep 8
           $exe = "$env:LOCALAPPDATA\Programs\TokenCat\TokenCat.exe"
           if (-not (Get-Process TokenCat -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe })) { $bad += 'it does not run' }

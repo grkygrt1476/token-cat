@@ -22,27 +22,28 @@ jobs:
       - uses: actions/setup-go@v6
         with:
           go-version: stable
-      - run: go test ./...
+          cache: false
+      - run: go -C src test ./...
       - name: run it
         shell: pwsh
         env:
           SHOW_PICTURES: ${{ inputs.pictures }}
-        run: ./store/try.ps1
+        run: ./tools/test/try.ps1
       - name: install it (Windows PowerShell)
         if: always() && steps.code.outcome == 'success'
         shell: powershell
-        run: ./store/try-install.ps1
+        run: ./tools/test/try-install.ps1
       - name: install it (PowerShell 7)
         if: always() && steps.code.outcome == 'success'
         shell: pwsh
-        run: ./store/try-install.ps1
+        run: ./tools/test/try-install.ps1
       - name: the files for winget
         if: always() && steps.code.outcome == 'success'
         shell: pwsh
         run: |
-          go build -trimpath -ldflags "-H windowsgui -s -w" -o out/TokenCat.exe .
-          $v = (Select-String -Path main.go -Pattern '^var version = "(.+)"').Matches[0].Groups[1].Value
-          ./store/winget.ps1 $v out/TokenCat.exe
+          go -C src build -trimpath -ldflags "-H windowsgui -s -w" -o "$PWD/out/TokenCat.exe" .
+          $v = (Select-String -Path src/main.go -Pattern '^var version = "(.+)"').Matches[0].Groups[1].Value
+          ./tools/winget/winget.ps1 $v out/TokenCat.exe
           if (Get-Command winget -ErrorAction SilentlyContinue) { winget validate --manifest "out/winget/$v" --disable-interactivity } else { Write-Host 'winget is not on this machine' }
       - uses: actions/upload-artifact@v4
         if: always()

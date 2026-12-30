@@ -1,5 +1,5 @@
 *.exe
 *.msix
 *.old
-app.res
+src/app.res
 /out/
