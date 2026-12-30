@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -18,6 +19,9 @@ import (
 // Nothing here opens, copies or sends a password, a cookie or a sign-in token.
 
 var errMissing, errLogin = errors.New("missing"), errors.New("login")
+
+// noPlan is said of an account that is signed in and has no subscription: another account may have one.
+const noPlan = "구독 한도 정보가 없는 계정입니다"
 
 func home(parts ...string) string {
 	h, _ := os.UserHomeDir()
@@ -94,20 +98,65 @@ func readClaude() ([]Meter, string, error) {
 	}
 	var errText strings.Builder
 	c := quiet(ctx, p, args...)
-	c.Stderr = &errText
+	c.Env, c.Stderr = subscriptionEnv(os.Environ()), &errText
 	out, err := c.Output()
 	if m := claudeMeters(string(out), time.Now()); len(m) > 0 {
 		return m, "", nil
 	}
 	all := string(out) + " " + errText.String()
-	logLine("claude: " + short(all))
+	logLine("claude: " + short(claudeWords(string(out))+" "+errText.String()))
 	if signedOut(all) {
 		return nil, "", errLogin
 	}
 	if err != nil {
 		return nil, "", errors.New("Claude Code 응답 없음")
 	}
-	return nil, "", errors.New("구독 한도 정보가 없는 계정입니다")
+	return nil, "", claudeWhy(claudeStatus(p))
+}
+
+// subscriptionEnv leaves out what makes Claude Code use an API key, a fixed token or a cloud provider in place of the subscription
+// it is signed in to: with any of them set, it answers without limits.
+func subscriptionEnv(env []string) (list []string) {
+	for _, kv := range env {
+		k, _, _ := strings.Cut(kv, "=")
+		switch strings.ToUpper(k) {
+		case "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX", "CLAUDE_CODE_USE_FOUNDRY":
+			continue
+		}
+		list = append(list, kv)
+	}
+	return
+}
+
+// claudeStatus asks Claude Code how it is signed in.
+func claudeStatus(p string) []byte {
+	ctx, stop := context.WithTimeout(context.Background(), 20*time.Second)
+	defer stop()
+	c := quiet(ctx, p, "auth", "status", "--json")
+	c.Env = subscriptionEnv(os.Environ())
+	out, _ := c.Output() // signed out, it still answers, with exit code 1
+	return out
+}
+
+// claudeWhy says why there were no limits. Signed out or on an API key, Claude Code answers /usage with a cost of $0 and no error,
+// so only its sign-in tells that apart from an account without a subscription.
+func claudeWhy(status []byte) error {
+	var r struct {
+		In   *bool  `json:"loggedIn"`
+		Way  string `json:"authMethod"`
+		Kind string `json:"subscriptionType"`
+	}
+	if json.Unmarshal(status, &r) != nil || r.In == nil {
+		return errors.New("Claude 한도를 불러오지 못했습니다")
+	}
+	logLine("claude: signed in " + strconv.FormatBool(*r.In) + ", " + short(r.Way+" "+r.Kind))
+	switch {
+	case !*r.In, r.Way != "" && r.Way != "claude.ai":
+		return errLogin
+	case r.Kind == "":
+		return errors.New(noPlan)
+	}
+	return errors.New("Claude 한도를 불러오지 못했습니다")
 }
 
 // talk says hello to a program that speaks one JSON message a line, asks one question and hangs up.
@@ -266,10 +315,7 @@ func whoIs(key string) (account, plan string) {
 	}
 	switch key {
 	case "claude":
-		ctx, stop := context.WithTimeout(context.Background(), 20*time.Second)
-		defer stop()
-		out, _ := quiet(ctx, p, "auth", "status", "--json").Output()
-		return claudeAccount(out)
+		return claudeAccount(claudeStatus(p))
 	case "codex":
 		info := map[string]any{"name": "token_cat", "title": "TokenCat", "version": version}
 		r, err := talk(p, []string{"app-server"},
