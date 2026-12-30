@@ -70,7 +70,7 @@ When a new version is out, your character tells you in a speech bubble. Update o
 | Grok, new Cursor plans | Automatic (Grok Build) |
 | Perplexity, legacy Cursor plans, other services | Manual entry |
 
-Automatic connections need each service's official program. If it isn't installed, press **Connect** to install it.
+Automatic connections need each service's official program. If it isn't installed, press **Connect** to install it. If you have the Claude or ChatGPT (Codex) desktop app, the program inside it is used; you may need to sign in once.
 
 Claude and Codex also work without installing anything. Press **No install** in the dashboard, copy the whole usage page, then press the paste button. These numbers do not refresh by themselves.
 

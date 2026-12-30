@@ -3,6 +3,8 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 )
@@ -82,6 +84,22 @@ func TestCopied(t *testing.T) {
 	k := &Kept{Hand: true, Meters: []Meter{{"5시간", 5, 80, now.Add(-time.Hour)}, {"주간", 168, 30, now.Add(-time.Hour)}}}
 	if !k.roll(now) || k.Meters[0].Used != 0 || !k.Meters[0].Reset.IsZero() || !k.Meters[1].Reset.Equal(now.Add(167*time.Hour)) {
 		t.Errorf("%+v", k.Meters)
+	}
+}
+
+// The program inside a desktop app: the newest, whether or not its version has one more folder.
+func TestInApp(t *testing.T) {
+	d := t.TempDir()
+	if inApp(d, "claude.exe") != "" {
+		t.Error("found in an empty folder")
+	}
+	for i, p := range []string{filepath.Join(d, "2.1.284", "claude.exe"), filepath.Join(d, "2.1.286", "635c1867224a", "claude.exe")} {
+		os.MkdirAll(filepath.Dir(p), 0o700)
+		os.WriteFile(p, nil, 0o700)
+		os.Chtimes(p, time.Time{}, time.Now().Add(time.Duration(i-5)*time.Hour))
+		if got := inApp(d, "claude.exe"); got != p {
+			t.Errorf("%s, not %s", got, p)
+		}
 	}
 }
 

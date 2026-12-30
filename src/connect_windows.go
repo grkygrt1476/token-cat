@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 	"syscall"
+	"unsafe"
 )
 
 // The numbers come from each service's own official program, asked the way its own window asks.
@@ -19,10 +20,13 @@ func program(key string) string {
 	local := os.Getenv("LOCALAPPDATA")
 	switch key {
 	case "claude":
-		return firstFile(home(".local", "bin", "claude.exe"), filepath.Join(local, "Microsoft", "WinGet", "Links", "claude.exe"), onPath("claude"))
+		return firstFile(home(".local", "bin", "claude.exe"), filepath.Join(local, "Microsoft", "WinGet", "Links", "claude.exe"), onPath("claude"),
+			inApp(filepath.Join(os.Getenv("APPDATA"), "Claude", "claude-code"), "claude.exe"),
+			inApp(filepath.Join(local, "Packages", "Claude_*", "LocalCache", "Roaming", "Claude", "claude-code"), "claude.exe")) // the app as a package
 	case "codex":
 		return firstFile(newest(home(".codex", "packages", "standalone", "releases", "*", "bin", "codex.exe")), newest(home(".codex", "packages", "standalone", "releases", "*", "codex.exe")),
-			filepath.Join(local, "Programs", "OpenAI", "Codex", "bin", "codex.exe"), onPath("codex"))
+			filepath.Join(local, "Programs", "OpenAI", "Codex", "bin", "codex.exe"), onPath("codex"), inApp(filepath.Join(local, "OpenAI", "Codex", "bin"), "codex.exe"),
+			inPackage("OpenAI.Codex_", "app", "resources", "codex.exe"))
 	case "grok":
 		return firstFile(home(".grok", "bin", "grok.exe"), onPath("grok"))
 	case "gemini":
@@ -35,6 +39,45 @@ func program(key string) string {
 		return firstFile(filepath.Join(local, "Microsoft", "WinGet", "Links", "copilot.exe"), newest(filepath.Join(local, "Microsoft", "WinGet", "Packages", "GitHub.Copilot_*", "copilot.exe")), p)
 	}
 	return ""
+}
+
+// inPackage finds a file of an app from the Microsoft Store. The folder of all such apps cannot be listed, so Windows is asked where this one is.
+func inPackage(name string, file ...string) string {
+	const all = `Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\Repository\Packages`
+	open := func(path string) (k syscall.Handle, ok bool) {
+		p, err := syscall.UTF16PtrFromString(path)
+		return k, err == nil && syscall.RegOpenKeyEx(syscall.HKEY_CURRENT_USER, p, 0, syscall.KEY_READ, &k) == nil
+	}
+	list, ok := open(all)
+	if !ok {
+		return ""
+	}
+	defer syscall.RegCloseKey(list)
+	var found []string
+	for i := uint32(0); ; i++ {
+		var b [256]uint16
+		n := uint32(len(b))
+		if syscall.RegEnumKeyEx(list, i, &b[0], &n, nil, nil, nil, nil) != nil {
+			break
+		}
+		id := syscall.UTF16ToString(b[:n])
+		if !strings.HasPrefix(id, name) {
+			continue
+		}
+		k, ok := open(all + `\` + id)
+		if !ok {
+			continue
+		}
+		var root [1024]uint16
+		size, what := uint32(len(root)*2), syscall.StringToUTF16Ptr("PackageRootFolder")
+		if syscall.RegQueryValueEx(k, what, nil, nil, (*byte)(unsafe.Pointer(&root[0])), &size) == nil {
+			if p := filepath.Join(append([]string{syscall.UTF16ToString(root[:])}, file...)...); isFile(p) {
+				found = append(found, p)
+			}
+		}
+		syscall.RegCloseKey(k)
+	}
+	return newest(found...)
 }
 
 func quiet(ctx context.Context, name string, args ...string) *exec.Cmd {

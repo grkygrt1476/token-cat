@@ -367,7 +367,10 @@ func program(key string) string {
 	}
 	list = append(list, "/opt/homebrew/bin/"+name, "/usr/local/bin/"+name, p)
 	if key == "codex" {
-		list = append(list, "/Applications/Codex.app/Contents/Resources/codex", "/Applications/ChatGPT.app/Contents/Resources/codex")
+		list = append(list, "/Applications/Codex.app/Contents/Resources/codex", "/Applications/ChatGPT.app/Contents/Resources/codex", "/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex")
+	}
+	if key == "claude" {
+		list = append(list, inApp(home("Library", "Application Support", "Claude", "claude-code"), "claude.app", "Contents", "MacOS", "claude"))
 	}
 	return firstFile(list...)
 }
