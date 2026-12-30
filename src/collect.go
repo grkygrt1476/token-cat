@@ -20,6 +20,9 @@ import (
 
 var errMissing, errLogin = errors.New("missing"), errors.New("login")
 
+// noPlan is said of an account that is signed in and has no subscription: another account may have one.
+const noPlan = "구독 한도 정보가 없는 계정입니다"
+
 func home(parts ...string) string {
 	h, _ := os.UserHomeDir()
 	return filepath.Join(append([]string{h}, parts...)...)
@@ -140,7 +143,7 @@ func claudeWhy(status []byte) error {
 	case !*r.In, r.Way != "" && r.Way != "claude.ai":
 		return errLogin
 	case r.Kind == "":
-		return errors.New("구독 한도 정보가 없는 계정입니다")
+		return errors.New(noPlan)
 	}
 	return errors.New("Claude 한도를 불러오지 못했습니다")
 }

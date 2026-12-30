@@ -31,6 +31,9 @@ func stateLine(s *Service) (string, string) {
 	case "connecting":
 		return "브라우저에서 로그인을 완료해 주세요", ""
 	case "error":
+		if s.Why == noPlan {
+			return s.Why, "계정 변경"
+		}
 		return s.Why, "다시 시도"
 	}
 	return "불러오는 중…", ""

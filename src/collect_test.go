@@ -37,3 +37,28 @@ func TestClaudeWithoutLimits(t *testing.T) {
 		t.Error(e)
 	}
 }
+
+// Where there were no limits, the button or the menu must reach the sign-in.
+func TestSignsIn(t *testing.T) {
+	read := func(status string) *Service {
+		if err := claudeWhy([]byte(status)); errors.Is(err, errLogin) {
+			return &Service{State: "login"}
+		} else {
+			return &Service{State: "error", Why: err.Error()}
+		}
+	}
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	out, key := read(`{"loggedIn":false,"authMethod":"none"}`), read(`{"loggedIn":true,"authMethod":"api_key"}`)
+	free, failed := read(`{"loggedIn":true,"authMethod":"claude.ai"}`), read(`{"loggedIn":true,"authMethod":"claude.ai","subscriptionType":"max"}`)
+	for _, s := range []*Service{out, key, free} {
+		if _, button := stateLine(s); !signsIn(s, false) || button == "다시 시도" {
+			t.Error(s.State, s.Why, button)
+		}
+	}
+	if _, button := stateLine(failed); signsIn(failed, false) || button != "다시 시도" {
+		t.Error(failed.Why, button)
+	}
+	if !signsIn(failed, true) {
+		t.Error("the menu does not sign in after a failed reading")
+	}
+}

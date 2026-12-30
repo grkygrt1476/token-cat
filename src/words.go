@@ -103,7 +103,7 @@ var english = map[string]string{
 	"기존 Cursor 요금제용 · 새 요금제는 Grok 한도 공유":  "For legacy Cursor plans · new ones share Grok's",
 	"기타": "Other", "직접 추가": "Custom",
 	// reading and connecting
-	"불러오기 오류: %v": "failed to load: %v", "Claude Code 응답 없음": "Claude Code is not responding", "구독 한도 정보가 없는 계정입니다": "No plan limits on this account", "Claude 한도를 불러오지 못했습니다": "Could not load Claude limits",
+	"불러오기 오류: %v": "failed to load: %v", "Claude Code 응답 없음": "Claude Code is not responding", "계정 변경": "Switch", "구독 한도 정보가 없는 계정입니다": "No plan limits on this account", "Claude 한도를 불러오지 못했습니다": "Could not load Claude limits",
 	"응답 없음": "no response", "응답 크기 초과": "response too large", "Codex 응답 없음": "Codex is not responding", "Codex 한도 정보 없음": "No limits from Codex",
 	"Antigravity CLI 업데이트 필요": "Antigravity CLI needs an update", "Antigravity CLI 응답 없음": "Antigravity CLI is not responding", "Gemini 한도 정보 없음": "No limits from Gemini",
 	"Copilot CLI 실행 실패": "Copilot CLI failed to start", "Copilot CLI 응답 없음": "Copilot CLI is not responding", "한도가 없는 계정입니다": "No set limit on this account",

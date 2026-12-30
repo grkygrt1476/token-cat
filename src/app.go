@@ -323,10 +323,16 @@ func (a *app) refresh(keys ...string) {
 	}
 }
 
-func (a *app) connect(key string) {
+// signsIn tells whether connecting opens the sign-in. The button of a failed reading only tries again; the menu, and an account
+// without limits, are about another account.
+func signsIn(s *Service, menu bool) bool {
+	return menu || s.State != "error" || s.Why == noPlan
+}
+
+func (a *app) connect(key string, menu bool) {
 	a.mu.Lock()
 	s := a.find(key)
-	state, name, tool, site, hand := s.State, s.title(), s.Tool, s.Site, s.Hand
+	again, name, tool, site, hand := !signsIn(s, menu), s.title(), s.Tool, s.Site, s.Hand
 	busy := a.busy[key]
 	if !a.wanted(key) { // asked for, so shown
 		for _, x := range a.strips {
@@ -343,7 +349,7 @@ func (a *app) connect(key string) {
 	if busy {
 		return
 	}
-	if state == "error" {
+	if again {
 		a.refresh(key)
 		a.redraw()
 		return
@@ -832,7 +838,7 @@ func (a *app) press(s *strip, do string) {
 	case do == "pc":
 		a.togglePanel(s, "pc")
 	case strings.HasPrefix(do, "connect:"):
-		a.connect(do[8:])
+		a.connect(do[8:], false)
 	}
 }
 
@@ -1181,7 +1187,7 @@ func (a *app) menu(s *strip) {
 		a.refresh()
 		a.redraw()
 	case id >= 200 && id < 200+len(all):
-		a.connect(all[id-200].Key)
+		a.connect(all[id-200].Key, true)
 	case id >= 230 && id < 230+len(keys) && here:
 		a.choose(s, keys[id-230])
 	case id == 48 && here:
