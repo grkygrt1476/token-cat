@@ -35,6 +35,14 @@ Get-ChildItem "$env:LOCALAPPDATA\Packages\OpenAI*\LocalCache\Local\Codex\Logs", 
   "== $($_.FullName)"
   Select-String -Path $_.FullName -Pattern 'codex\.exe', 'OpenAI\\+Codex\\+bin', 'claude-code', 'CCD', 'cli.?path', 'binary' | Select-Object -First 15 | ForEach-Object { $_.Line.Substring(0, [Math]::Min(400, $_.Line.Length)) }
 }
+'--- Token Cat with the apps just as they were installed'
+$env:CGO_ENABLED = '0'
+go -C src build -trimpath -ldflags "-H windowsgui -s -w -X main.version=9.0 -X main.repo=" -o "$PWD/out/TokenCat.exe" .
+Start-Process "$PWD/out/TokenCat.exe"
+Start-Sleep 40
+Get-Process TokenCat -ErrorAction SilentlyContinue | Stop-Process -Force
+Get-Content "$env:APPDATA\TokenCat\log.txt" -Encoding utf8
+Remove-Item "$env:APPDATA\TokenCat\log.txt"
 '--- as the apps leave them once they are in use: copies of the real programs at the places seen on a computer in use'
 New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\OpenAI\Codex\bin\0123456789abcdef" | Out-Null
 Copy-Item $codex "$env:LOCALAPPDATA\OpenAI\Codex\bin\0123456789abcdef\codex.exe"
