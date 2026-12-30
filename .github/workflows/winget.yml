@@ -1,0 +1,42 @@
+# Installs and removes the published release with winget itself, from the catalog files that would be submitted. Sends nothing.
+name: winget trial
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  winget:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - name: the submission line, as a trial
+        shell: powershell
+        env:
+          TOKENCAT_DRY: "1"
+        run: |
+          irm https://raw.githubusercontent.com/${{ github.repository }}/main/store/submit.ps1 | iex
+          if ($LASTEXITCODE) { throw 'the files are not right' }
+          $dir = Get-ChildItem "$env:TEMP\TokenCat-winget-*\out\winget\*" -Directory | Select-Object -Last 1
+          Get-Content "$($dir.FullName)\*.installer.yaml", "$($dir.FullName)\*.ko-KR.yaml" -Encoding UTF8
+          "DIR=$($dir.FullName)" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
+      - name: install and remove with winget
+        shell: pwsh
+        run: |
+          $bad = @()
+          winget settings --enable LocalManifestFiles
+          winget install --manifest $env:DIR --silent --accept-package-agreements --accept-source-agreements --disable-interactivity
+          if ($LASTEXITCODE) { $bad += "winget install ended with $LASTEXITCODE" }
+          Start-Sleep 8
+          $exe = "$env:LOCALAPPDATA\Programs\TokenCat\TokenCat.exe"
+          if (-not (Get-Process TokenCat -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe })) { $bad += 'it does not run' }
+          winget list --name TokenCat --accept-source-agreements --disable-interactivity
+          if ($LASTEXITCODE) { $bad += 'winget does not see it as installed' }
+          winget uninstall --name TokenCat --silent --accept-source-agreements --disable-interactivity
+          if ($LASTEXITCODE) { $bad += "winget uninstall ended with $LASTEXITCODE" }
+          Start-Sleep 4
+          if (Test-Path $exe) { $bad += 'the program is still there' }
+          if (Get-Process TokenCat -ErrorAction SilentlyContinue) { $bad += 'it still runs' }
+          if (Test-Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\TokenCat') { $bad += 'it is still in the list of apps' }
+          Get-Content "$env:APPDATA\TokenCat\log.txt" -Encoding utf8
+          if ($bad) { throw ($bad -join '; ') }
+          Write-Host 'winget does well'
