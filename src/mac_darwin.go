@@ -411,7 +411,13 @@ if [ -n "$b" ]; then "$b" install gh; else open https://cli.github.com; echo ` +
 		s = append(s, "unset GH_TOKEN GITHUB_TOKEN", `export PATH="$PATH:/usr/local/bin"`)
 		login += ` || "$p" auth login -h github.com -p https -w -s user`
 	}
-	s = append(s, "p="+quote(p), `[ -x "$p" ] || p=$(command -v `+filepath.Base(w.find)+")", "echo "+quote(tr(tell)), login, "echo", "echo "+quote(tr("완료되었습니다. 이 창을 닫아도 됩니다.")))
+	failed := ""
+	if key != "gemini" { // closing it is how that one ends
+		failed = " || { echo; echo " + quote(tr("로그인이 완료되지 않았습니다. 토큰캣에서 다시 시도해 주세요.")) + "; exit 1; }"
+	}
+	s = append(s, "p="+quote(p), `[ -x "$p" ] || p=$(command -v `+filepath.Base(w.find)+")",
+		`[ -n "$p" ] || { echo; echo `+quote(tr("설치하지 못했습니다. 인터넷 연결을 확인한 뒤 토큰캣에서 '연결'을 다시 눌러 주세요."))+"; exit 1; }",
+		"echo "+quote(tr(tell)), login+failed, "echo", "echo "+quote(tr("완료되었습니다. 이 창을 닫아도 됩니다.")))
 	return strings.Join(s, "\n") + "\n"
 }
 

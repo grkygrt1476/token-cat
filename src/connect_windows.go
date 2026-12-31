@@ -104,8 +104,18 @@ func connectScript(key string, install bool) string {
 	}[key]
 	quote := func(s string) string { return "'" + strings.ReplaceAll(s, "'", "''") + "'" }
 	s := []string{"$Host.UI.RawUI.WindowTitle=" + quote(fmt.Sprintf(tr("%s 연결"), w.name)), "Write-Host " + quote(fmt.Sprintf(tr("%s 연결"), w.name))}
+	// what went wrong stays on the screen until it has been read
+	stop := func(lines ...string) string {
+		out := "Write-Host ''; "
+		for _, l := range lines {
+			out += "Write-Host -ForegroundColor Yellow " + quote(tr(l)) + "; "
+		}
+		return "{" + out + "[void](Read-Host " + quote(tr("Enter 키를 누르면 이 창이 닫힙니다")) + "); exit 1}"
+	}
 	if install {
-		s = append(s, "Write-Host "+quote(tr("공식 프로그램을 설치하는 중입니다. 1~2분 정도 걸릴 수 있습니다.")), w.get, w.find)
+		// in a PowerShell of its own: the installers end the one they run in when they fail
+		get := "& (Get-Process -Id $PID).Path -NoProfile -Command " + quote(w.get)
+		s = append(s, "Write-Host "+quote(tr("공식 프로그램을 설치하는 중입니다. 1~2분 정도 걸릴 수 있습니다.")), get, w.find)
 	} else {
 		s = append(s, "$p="+quote(program(key)))
 	}
@@ -119,10 +129,15 @@ func connectScript(key string, install bool) string {
 		s = append(s, "$env:GH_TOKEN=$null", "$env:GITHUB_TOKEN=$null")
 		again = "; if($LASTEXITCODE -ne 0){& $p auth login -h github.com -p https -w -s user}"
 	}
+	failed := ""
+	if key != "gemini" { // closing it is how that one ends
+		failed = "; if($LASTEXITCODE -ne 0)" + stop("로그인이 완료되지 않았습니다. 토큰캣에서 다시 시도해 주세요.")
+	}
 	s = append(s,
-		"if(-not $p -or -not (Test-Path $p)){$p="+quote(bare)+"}",
+		"if(-not $p -or -not (Test-Path $p)){$p=(Get-Command "+bare+" -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1).Path}",
+		"if(-not $p)"+stop("설치하지 못했습니다. 인터넷 연결을 확인한 뒤 토큰캣에서 '연결'을 다시 눌러 주세요.", "회사 PC나 백신 프로그램이 설치를 막았을 수도 있습니다."),
 		"Write-Host "+quote(tr(tell)),
-		"& $p "+w.login+again,
+		"& $p "+w.login+again+failed,
 		"Write-Host ''", "Write-Host "+quote(tr("완료되었습니다. 이 창을 닫아도 됩니다.")), "Start-Sleep -Seconds 4")
 	return strings.Join(s, "; ")
 }

@@ -25,11 +25,19 @@
 
 ### Windows 10 / 11
 
-PowerShell에서 아래 명령어를 실행하세요.
+**[TokenCat.exe 다운로드](https://github.com/grkygrt1476/token-cat/releases/latest/download/TokenCat.exe)** 후 더블클릭하면 설치됩니다.
+
+"Windows의 PC 보호" 창이 표시되면 **추가 정보 > 실행**을 선택하세요. 아직 코드 서명이 없어 표시되는 안내입니다.
+
+<details>
+<summary>경고 없이 명령어로 설치</summary>
+
+`Windows 키 + R`을 누르고 아래 명령어를 붙여넣은 뒤 Enter 키를 누르세요. PowerShell에서도 실행할 수 있습니다.
 
 ```powershell
-irm https://raw.githubusercontent.com/grkygrt1476/token-cat/main/install.ps1 | iex
+powershell -c "irm https://raw.githubusercontent.com/grkygrt1476/token-cat/main/install.ps1 | iex"
 ```
+</details>
 
 제거: Windows 설정 > **설치된 앱**
 
@@ -90,7 +98,7 @@ GitHub Actions는 비공개 레포에서 쓴 양을 개인 요금제(Free, Pro)�
 <details>
 <summary><b>수동 설치</b></summary>
 
-**Windows**: [Releases](../../releases/latest)에서 `TokenCat.exe`를 다운로드해 실행하세요. 코드 서명이 없어 "Windows의 PC 보호" 창이 표시될 수 있습니다. 이 저장소에서 받은 파일이 맞다면 **추가 정보 > 실행**을 선택하세요. 회사 PC에서 차단되는 경우 관리자에게 문의하세요.
+**Windows**: 이전 버전은 [Releases](../../releases)에서 받을 수 있습니다. 회사 PC에서 차단되는 경우 관리자에게 문의하세요.
 
 **Mac**: Apple 공증을 받지 않은 앱이라, 브라우저로 받으면 실행이 차단될 수 있습니다. 위의 터미널 명령어로 설치하는 것을 권장합니다.
 </details>

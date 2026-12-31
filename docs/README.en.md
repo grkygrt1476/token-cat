@@ -25,11 +25,19 @@
 
 ### Windows 10 / 11
 
-Run this in PowerShell.
+**[Download TokenCat.exe](https://github.com/grkygrt1476/token-cat/releases/latest/download/TokenCat.exe)** and double-click it to install.
+
+If Windows shows "Windows protected your PC", choose **More info > Run anyway**. It appears because the app is not code-signed yet.
+
+<details>
+<summary>Install with a command, without that warning</summary>
+
+Press `Windows key + R`, paste this and press Enter. It works in PowerShell too.
 
 ```powershell
-irm https://raw.githubusercontent.com/grkygrt1476/token-cat/main/install.ps1 | iex
+powershell -c "irm https://raw.githubusercontent.com/grkygrt1476/token-cat/main/install.ps1 | iex"
 ```
+</details>
 
 To uninstall: Windows Settings > **Installed apps**
 
@@ -90,7 +98,7 @@ GitHub Actions compares what your private repositories used with the monthly amo
 <details>
 <summary><b>Manual installation</b></summary>
 
-**Windows**: download `TokenCat.exe` from [Releases](https://github.com/grkygrt1476/token-cat/releases/latest) and run it. The app is not code-signed, so Windows may show "Windows protected your PC". If the file came from this repository, choose **More info > Run anyway**. If a work PC blocks it, contact your administrator.
+**Windows**: earlier versions are under [Releases](https://github.com/grkygrt1476/token-cat/releases). If a work PC blocks it, contact your administrator.
 
 **Mac**: the app is not notarized by Apple, so macOS may block a copy downloaded with a browser. Installing with the Terminal command above is recommended.
 </details>
