@@ -70,7 +70,7 @@ func init() {
 				a.hideBubble()
 				a.mu.Lock()
 				a.vers.list = nil
-				a.news.list = []NewsItem{{ID: "try", Service: "claude", Kind: "confirmed", Ko: "Claude 유료 요금제는 사용량이 절반만 차감돼. 1월 4일 오전 9시까지", En: "Paid Claude plans: usage counts half until Jan 3, 4 PM PT", Source: "Anthropic", URL: "https://support.claude.com/", Date: now.Add(-time.Hour)}}
+				a.news.list = []NewsItem{{ID: "try", Service: "claude", Kind: "confirmed", Ko: "Claude 유료 요금제는 사용량이 절반만 차감돼. 1월 4일 오전 9시까지", En: "Paid Claude plans: usage counts half until Jan 3, 4 PM PT", Source: "Anthropic", URL: "https://support.claude.com/", Date: time.Now().Add(-time.Hour)}}
 				a.mu.Unlock()
 				a.sayNews(a.strips[0])
 				fail(a.talker != nil && len(a.notes) == 1 && a.notes[0].Link != "", "the cat does not tell the news")
