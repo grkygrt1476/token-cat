@@ -67,6 +67,16 @@ func init() {
 			on(func() { a.mouse(a.bubble, 2, 60, 30); fail(a.spread, "the stack does not open") })
 			picture("m3c-open")
 			on(func() {
+				a.hideBubble()
+				a.mu.Lock()
+				a.vers.list = nil
+				a.news.list = []NewsItem{{ID: "try", Service: "claude", Kind: "confirmed", Ko: "Claude 유료 요금제는 사용량이 절반만 차감돼. 1월 4일 오전 9시까지", En: "Paid Claude plans: usage counts half until Jan 3, 4 PM PT", Source: "Anthropic", URL: "https://support.claude.com/", Date: now.Add(-time.Hour)}}
+				a.mu.Unlock()
+				a.sayNews(a.strips[0])
+				fail(a.talker != nil && len(a.notes) == 1 && a.notes[0].Link != "", "the cat does not tell the news")
+			})
+			picture("m3d-news")
+			on(func() {
 				fail(a.talker != nil, "the pet says nothing")
 				a.hideBubble()
 				a.strips[1].set.Off = false // without a new reading, which would find no account here

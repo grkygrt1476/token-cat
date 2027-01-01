@@ -32,7 +32,7 @@ func web(name string, a ...uintptr) uintptr { return call(winhttp, name, a...) }
 func fetch(url string, most int64, to io.Writer) error {
 	rest, ok := strings.CutPrefix(url, "https://")
 	host, path, _ := strings.Cut(rest, "/")
-	if !ok || host != "api.github.com" && host != "github.com" {
+	if !ok || host != "api.github.com" && host != "github.com" && host != "raw.githubusercontent.com" {
 		return errors.New("GitHub 주소가 아닙니다")
 	}
 	down := errors.New("GitHub에 연결할 수 없습니다")

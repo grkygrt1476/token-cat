@@ -1,0 +1,15 @@
+{
+  "items": [
+    {
+      "id": "claude-holiday-2026",
+      "service": "claude",
+      "kind": "confirmed",
+      "ko": "Claude 유료 요금제는 사용량이 절반만 차감돼. 1월 4일 오전 9시까지",
+      "en": "Paid Claude plans: usage counts half until Jan 3, 4 PM PT",
+      "source": "Anthropic",
+      "url": "https://support.claude.com/en/articles/19096155-holiday-2026-usage-promotion",
+      "date": "2026-12-21T19:00:00Z",
+      "until": "2027-01-04T00:00:00Z"
+    }
+  ]
+}

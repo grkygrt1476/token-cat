@@ -15,6 +15,7 @@
 
 - **AI 사용량 모니터링**: Claude, Codex(GPT), Gemini, GitHub Copilot, Grok의 한도와 리셋 시간을 자동으로 표시합니다.
 - **추세 알림**: 사용량이 80%, 95%에 도달하거나 리셋 전에 소진될 것 같으면 고양이가 말풍선으로 알려 줍니다.
+- **소식 알림**: 한도 리셋이나 요금제 변경 같은 소식을 고양이가 말풍선으로 귀띔해 줍니다. 공식 발표는 "소식", 확인되지 않은 이야기는 "소문"으로 구분하며, 클릭하면 출처가 열립니다.
 - **계정 · 요금제 표시**: 연결된 계정과 구독 요금제를 링 아래에 표시하며, 클릭 한 번으로 가릴 수 있습니다.
 - **시스템 모니터링**: CPU, RAM, GPU 사용률을 함께 표시합니다. GPU는 NVIDIA, AMD, Intel, Apple Silicon을 지원합니다.
 - **작업 표시줄 · 메뉴 막대 · 창 모드**: Windows에서는 작업 표시줄, Mac에서는 메뉴 막대에 표시되며 창으로 분리할 수 있습니다.
@@ -91,7 +92,7 @@ GitHub Actions는 비공개 레포에서 쓴 양을 개인 요금제(Free, Pro)�
 
 - 비밀번호, 쿠키, 로그인 토큰을 읽거나 저장하지 않습니다. 로그인은 각 서비스의 공식 프로그램과 브라우저에서 진행됩니다.
 - 계정 이름과 요금제는 각 공식 프로그램에서 받아 화면에만 표시하고 저장하지 않습니다.
-- 사용량 데이터를 외부로 전송하지 않습니다. 앱이 직접 접속하는 주소는 업데이트 확인용 GitHub뿐이며, 설정에서 끌 수 있습니다.
+- 사용량 데이터를 외부로 전송하지 않습니다. 앱이 직접 접속하는 주소는 업데이트와 소식([docs/news.json](docs/news.json))을 확인하는 GitHub뿐이며, 우클릭 메뉴에서 각각 끌 수 있습니다.
 - 설치 스크립트는 GitHub에 등록된 SHA-256과 일치하는 파일만 설치합니다. ([install.ps1](install.ps1), [install.sh](install.sh))
 - 설정은 `%APPDATA%\TokenCat`(Windows), `~/Library/Application Support/TokenCat`(Mac)에 저장됩니다.
 
@@ -114,7 +115,7 @@ go -C src build -ldflags "-H windowsgui -s -w" -o TokenCat.exe .   # Windows
 ./tools/mac/build.sh                                               # Mac (Xcode 명령어 도구 필요)
 ```
 
-- 서비스 목록: `src/model.go` / 영어 문구: `src/words.go` / 기본 캐릭터: `src/pets/cat.txt` / 대사: `src/pets/lines.txt`
+- 서비스 목록: `src/model.go` / 영어 문구: `src/words.go` / 기본 캐릭터: `src/pets/cat.txt` / 대사: `src/pets/lines.txt` / 소식: `docs/news.json`
 - 포크한 저장소에 `v1.9`와 같은 태그를 푸시하면 릴리스가 자동으로 생성됩니다. 해당 빌드는 포크한 저장소의 업데이트를 따릅니다. 공개 배포할 수 있는 범위는 [라이선스](#라이선스)를 확인하세요.
 </details>
 
