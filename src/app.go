@@ -114,6 +114,7 @@ type app struct {
 	lastLine  string
 	resetAt   time.Time // when a long limit was last seen to start anew
 	vers      versions
+	news      newsState
 	lock      uintptr
 	leaving   bool
 	aliveName string
@@ -1163,6 +1164,16 @@ func (a *app) menu(s *strip) {
 	}
 	add(m, 1, "대시보드 열기", false)
 	add(m, 2, "새로고침", false)
+	told := a.newsNow()
+	paper := under(m, "소식")
+	for i, n := range told {
+		addItem(paper, 400+i, n.Text, false)
+	}
+	if len(told) == 0 {
+		add(paper, 0, "새 소식이 없습니다", false)
+	}
+	line(paper)
+	add(paper, 8, "소식 알림", !a.set.NoNews)
 	line(m)
 	var keys []string
 	if here {
@@ -1280,6 +1291,15 @@ func (a *app) menu(s *strip) {
 		if !a.set.Quiet {
 			a.lookForNew()
 		}
+	case id == 8:
+		a.mu.Lock()
+		a.set.NoNews = !a.set.NoNews
+		a.news.list, a.news.asked = nil, time.Time{}
+		a.mu.Unlock()
+		a.save()
+		a.lookForNews()
+	case id >= 400 && id < 400+len(told):
+		openPage(told[id-400].Link)
 	case id == 1:
 		a.openPanel(s, "")
 	case id == 2:
@@ -1568,7 +1588,9 @@ func (a *app) tick(id uintptr) {
 		if again {
 			a.lookForNew()
 		}
+		a.lookForNews()
 		a.warn()
+		a.sayNews(a.here())
 		a.mu.Lock()
 		due := time.Now().After(a.talkNext)
 		a.mu.Unlock()
@@ -1802,9 +1824,14 @@ func (a *app) petChoice(id int) {
 	}
 }
 
+// canTalk says that there is an animal on the strip which may speak, and that nothing else shows.
+func (a *app) canTalk(s *strip) bool {
+	return s != nil && s.shown && s.box.W > 0 && a.pet != nil && !a.set.Mute && !a.bubbleOn && !a.panelOn && !s.dragging && !a.leaving
+}
+
 // talk has the animal on a strip say something, unless a message shows already or it is busy telling of a new version.
 func (a *app) talk(s *strip) {
-	if s == nil || !s.shown || s.box.W == 0 || a.pet == nil || a.set.Mute || a.bubbleOn || a.panelOn || s.dragging || a.leaving {
+	if !a.canTalk(s) {
 		return
 	}
 	l := a.look(s)
@@ -1872,8 +1899,12 @@ func (a *app) bubblePressed(x, y float64) {
 		return
 	}
 	for i, b := range a.noteBoxes {
-		if key := a.notes[i].Key; key != "" && int(x) >= b.X && int(x) < b.X+b.W && int(y) >= b.Y && int(y) < b.Y+b.H {
+		if key, link := a.notes[i].Key, a.notes[i].Link; (key != "" || link != "") && int(x) >= b.X && int(x) < b.X+b.W && int(y) >= b.Y && int(y) < b.Y+b.H {
 			a.hideBubble()
+			if link != "" {
+				openPage(link)
+				return
+			}
 			a.press(s, "s:"+key)
 			return
 		}

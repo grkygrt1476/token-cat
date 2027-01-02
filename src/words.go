@@ -170,6 +170,7 @@ var english = map[string]string{
 	"설치된 앱 등록 실패 %d": "failed to register in Installed apps %d", "시작 메뉴 등록 실패": "failed to add to Start menu", "시작 메뉴 등록 실패 %x": "failed to add to Start menu %x", "다른 설치가 진행 중": "another installation is in progress",
 	"CPU·RAM을 숨겼습니다": "CPU·RAM hidden", "+ 버튼을 눌러 다시 표시할 수 있습니다": "Press + to show it again", "직접 추가…": "Custom…",
 	// the menu
+	"소식": "News", "소문": "Rumor", "새 소식이 없습니다": "No news right now", "소식 알림": "News alerts",
 	"대시보드 열기": "Open dashboard", "계정 연결": "Connect accounts", "모니터별 표시": "Monitors", "모든 모니터에 작업 표시줄 표시 (Windows 설정)": "Show taskbar on all monitors (Windows settings)",
 	"표시 항목": "Visible items", "레이아웃": "Layout", "크기": "Size", "%s 연결하기": "Connect %s", "%s 사용량 입력": "Enter %s usage", "%s · 연결됨 (계정 변경)": "%s · connected (switch account)", "%s 로그인": "Sign in to %s",
 	"창 모드": "Window", "플로팅 바 (세로)": "Floating bar (vertical)", "플로팅 바 (가로)": "Floating bar (horizontal)",

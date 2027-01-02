@@ -12,6 +12,7 @@ import (
 // Note is one thing it says: a card with the subscription's colour, or without one when it is only talk.
 type Note struct {
 	ID, Text, Key string
+	Link          string // a page it leads to, instead of the subscription's card
 	Color         rgb
 	rank          int
 }

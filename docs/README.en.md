@@ -15,6 +15,7 @@
 
 - **AI usage monitoring**: shows limits and reset times for Claude, Codex (GPT), Gemini, GitHub Copilot and Grok automatically.
 - **Trend alerts**: the cat tells you in a speech bubble at 80% and 95%, or when a limit is likely to run out before it resets.
+- **News alerts**: the cat tips you off when limits are reset or plans change. Official announcements are marked "News", anything unconfirmed "Rumor", and a click opens the source.
 - **Account and plan**: shown under each ring, and covered with one click.
 - **System monitoring**: CPU, RAM and GPU usage alongside. NVIDIA, AMD, Intel and Apple silicon graphics are supported.
 - **Taskbar, menu bar or window**: it lives in the taskbar on Windows and in the menu bar on the Mac, and detaches as a window.
@@ -91,7 +92,7 @@ GitHub Actions compares what your private repositories used with the monthly amo
 
 - Passwords, cookies and sign-in tokens are never read or stored. You sign in through each service's official program and your browser.
 - Account names and plans come from each official program, are only shown on screen, and are never stored.
-- Usage data is never sent anywhere. The only address the app contacts itself is GitHub, to check for updates, and you can turn that off in the settings.
+- Usage data is never sent anywhere. The only address the app contacts itself is GitHub, to check for updates and news ([news.json](news.json)), and you can turn each off in the right-click menu.
 - The install script only installs a file that matches the SHA-256 listed on GitHub. ([install.ps1](../install.ps1), [install.sh](../install.sh))
 - Settings are stored in `%APPDATA%\TokenCat` (Windows) or `~/Library/Application Support/TokenCat` (Mac).
 

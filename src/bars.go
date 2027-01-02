@@ -27,19 +27,20 @@ type BarSet struct {
 
 // Settings is all that is kept, in one small file on this computer.
 type Settings struct {
-	Bars  map[string]*BarSet `json:"bars"`         // by the monitor's name in Windows
-	Shown map[string]int64   `json:"shown"`        // warnings that have been shown
-	Seen  map[string]int64   `json:"seen"`         // warnings that have been looked at
-	Theme string             `json:"theme"`        // "", as the taskbar is; "dark"; "light"
-	Fade  int                `json:"fade"`         // how far a strip or window off the taskbar lets the screen through
-	Kept  map[string]*Kept   `json:"kept"`         // the numbers put in by hand
-	Pet   string             `json:"pet"`          // "": the cat; "off"; or a drawing of the person's own, by its file's name
-	Lang  string             `json:"lang"`         // "", as Windows is; "ko"; "en"
-	Quiet bool               `json:"quiet"`        // does not ask GitHub for new versions
-	NoWho bool               `json:"hide_account"` // the accounts' names and plans are not shown
-	Mute  bool               `json:"mute"`         // the animal says nothing but that there is a new version
-	Ver   int                `json:"ver"`
-	old   *BarSet            // from the first version, which knew one strip only
+	Bars   map[string]*BarSet `json:"bars"`         // by the monitor's name in Windows
+	Shown  map[string]int64   `json:"shown"`        // warnings that have been shown
+	Seen   map[string]int64   `json:"seen"`         // warnings that have been looked at
+	Theme  string             `json:"theme"`        // "", as the taskbar is; "dark"; "light"
+	Fade   int                `json:"fade"`         // how far a strip or window off the taskbar lets the screen through
+	Kept   map[string]*Kept   `json:"kept"`         // the numbers put in by hand
+	Pet    string             `json:"pet"`          // "": the cat; "off"; or a drawing of the person's own, by its file's name
+	Lang   string             `json:"lang"`         // "", as Windows is; "ko"; "en"
+	Quiet  bool               `json:"quiet"`        // does not ask GitHub for new versions
+	NoNews bool               `json:"no_news"`      // does not fetch the news
+	NoWho  bool               `json:"hide_account"` // the accounts' names and plans are not shown
+	Mute   bool               `json:"mute"`         // the animal says nothing but that there is a new version
+	Ver    int                `json:"ver"`
+	old    *BarSet            // from the first version, which knew one strip only
 }
 
 func newBarSet() *BarSet {
@@ -122,6 +123,9 @@ func readSettings(b []byte) Settings {
 		for _, v := range s.Bars {
 			v.Hidden["actions"] = true
 		}
+	}
+	if s.Ver < 7 { // the news comes from GitHub: who turned off asking it for versions is not asked anew
+		s.Ver, s.NoNews = 7, s.Quiet
 	}
 	if s.Kept == nil {
 		s.Kept = map[string]*Kept{}

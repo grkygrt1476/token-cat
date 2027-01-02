@@ -459,7 +459,7 @@ func bundle() string {
 func fetch(url string, most int64, to io.Writer) error {
 	rest, ok := strings.CutPrefix(url, "https://")
 	host, _, _ := strings.Cut(rest, "/")
-	if !ok || host != "api.github.com" && host != "github.com" {
+	if !ok || host != "api.github.com" && host != "github.com" && host != "raw.githubusercontent.com" {
 		return errors.New("GitHub 주소가 아닙니다")
 	}
 	r, _ := http.NewRequest("GET", url, nil)
