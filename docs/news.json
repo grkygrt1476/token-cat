@@ -1,6 +1,17 @@
 {
   "items": [
     {
+      "id": "codex-reset-2027-01-01",
+      "service": "codex",
+      "kind": "rumor",
+      "ko": "1월 1일에 Codex 한도가 새해 기념으로 전체 리셋됐대. 확인해 봐",
+      "en": "Codex limits reportedly got a full New Year reset on Dec 31 PT",
+      "source": "@thsottiaux",
+      "url": "https://x.com/thsottiaux/status/2138805081932001443",
+      "date": "2027-01-01T01:10:00Z",
+      "until": "2027-01-05T01:10:00Z"
+    },
+    {
       "id": "claude-holiday-2026",
       "service": "claude",
       "kind": "confirmed",
